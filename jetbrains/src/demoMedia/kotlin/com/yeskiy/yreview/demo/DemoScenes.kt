@@ -58,7 +58,7 @@ interface VisionSettings {
     fun setCodeVisionEnabled(enabled: Boolean)
 }
 
-@Remote("com.intellij.openapi.options.AdvancedSettings")
+@Remote("com.intellij.openapi.options.advanced.AdvancedSettings")
 interface AdvancedSettingsRef {
     fun setBoolean(id: String, value: Boolean)
 }
@@ -150,9 +150,11 @@ class DemoScenes {
     /** Hides what a user of a licensed IDE does not see, and opens the first file alone. */
     private fun Driver.tidy() {
         withContext(OnDispatcher.EDT) {
-            service<HintSettings>().setEnabledGlobally(false)
-            service<VisionSettings>().setCodeVisionEnabled(false)
-            utility(AdvancedSettingsRef::class).setBoolean("floating.codeToolbar.hide", true)
+            listOf(
+                { service<HintSettings>().setEnabledGlobally(false) },
+                { service<VisionSettings>().setCodeVisionEnabled(false) },
+                { utility(AdvancedSettingsRef::class).setBoolean("floating.codeToolbar.hide", true) },
+            ).forEach { call -> runCatching(call).onFailure { System.err.println("A view setting stays: $it") } }
             // A static call answers a real reference, and only such a reference can travel as an argument.
             runCatching {
                 val actions = utility(Actions::class).getInstance()
