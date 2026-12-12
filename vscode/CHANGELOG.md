@@ -2,6 +2,16 @@
 
 git-cliff writes this file from the commit messages. Do not edit it by hand.
 
+## 1.2.2 - 2026-12-12
+
+### Changed
+
+- Rewrite the extension description and store page
+
+### Fixed
+
+- Keep the tasks of a file while its review preview is open
+
 ## 1.2.1 - 2026-12-12
 
 ### Added
