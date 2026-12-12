@@ -168,6 +168,8 @@ dependencies {
     intellijPlatform {
         testFramework(TestFrameworkType.Starter, configurationName = "demoMediaImplementation")
     }
+    // The build turns off the default stdlib, and the forced kotlin-reflect needs the same version.
+    "demoMediaImplementation"(kotlin("stdlib"))
     "demoMediaImplementation"("org.junit.jupiter:junit-jupiter:5.12.2")
     "demoMediaImplementation"("org.kodein.di:kodein-di-jvm:7.20.2")
     "demoMediaImplementation"("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.1")
