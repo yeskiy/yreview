@@ -22,18 +22,20 @@ still welcome, but it may need more rounds.
 |---|---|---|
 | A Java Development Kit | 25 | Gradle resolves the toolchain on its own through the Foojay resolver. A JDK 17 or newer starts the Gradle daemon. |
 | Git | Any current version | The plugin runs the `git` program of the machine, and the tests start real repositories. |
-| An IDE | Optional | IntelliJ IDEA 2026.2 or newer opens the Gradle project. |
+| An IDE | Optional | IntelliJ IDEA 2026.2 or newer opens the Gradle project in the folder `jetbrains`. |
 
 You need no Node.js and no local IntelliJ installation. The Gradle build downloads the
 IntelliJ IDEA distribution it compiles against, about 1.6 GB on the first run.
 
 ## Build
 
+The plugin build lives in the folder `jetbrains`. Run each Gradle command below from that folder.
+
 ```bash
 ./gradlew buildPlugin
 ```
 
-The archive lands in `build/distributions/y-review-<version>.zip`.
+The archive lands in `jetbrains/build/distributions/y-review-<version>.zip`.
 
 Use `gradlew.bat` in place of `./gradlew` on Windows outside a POSIX shell.
 
@@ -47,7 +49,7 @@ channel server tests run in a plain JVM.
 ```
 
 Both sets must pass with zero failures. The JUnit reports land in
-`build/test-results/test` and in `channel-server/build/test-results/test`.
+`jetbrains/build/test-results/test` and in `jetbrains/channel-server/build/test-results/test`.
 
 Run one class while you work on it.
 
@@ -62,7 +64,7 @@ Run one class while you work on it.
 ```
 
 The task starts a second IntelliJ IDEA with the plugin installed. That IDE keeps its own
-settings under `.intellijPlatform/sandbox`, so it never touches your daily IDE. Open any
+settings under `jetbrains/.intellijPlatform/sandbox`, so it never touches your daily IDE. Open any
 git repository in it and try the change by hand.
 
 ## Check the plugin before you open a pull request
@@ -81,6 +83,23 @@ The verifier reports a call to an experimental platform method as a warning and 
 failure. This plugin makes 22 such calls, mostly to the component inlay API, and the plugin
 cannot draw a comment card inside the editor without them.
 
+## The VS Code extension
+
+The extension lives in the folder `vscode`. Run these commands from that folder. They are
+the checks of the workflow `build-vscode.yml`.
+
+```bash
+npm ci
+npm run typecheck
+npm run lint
+npm run format:check
+npm run prose
+npm run test:unit
+npm run test:integration
+```
+
+The integration tests open VS Code windows.
+
 ## The tests come first
 
 Write the failing test, then write the code that makes it pass. Every behavior in this
@@ -88,7 +107,7 @@ repository arrived that way, and the review asks for it.
 
 - A pure function gets a plain unit test.
 - Anything that touches git gets a test that starts a real repository in a temporary
-  folder. See `src/test/kotlin/com/yeskiy/yreview/store/NotesSharingTest.kt`.
+  folder. See `jetbrains/src/test/kotlin/com/yeskiy/yreview/store/NotesSharingTest.kt`.
 - A test must name no real person, no real machine, and no real path. Use
   `reviewer@example.com` and a path such as `E:/work/demo-repo`.
 
@@ -187,7 +206,7 @@ tool window.
 1. Fork the repository and branch from `main`.
 2. Name the branch after the work, for example `fix/gutter-icon-on-empty-file`.
 3. Keep one purpose per pull request.
-4. Run `./gradlew test :channel-server:test verifyPlugin` before you open it.
+4. Run `./gradlew test :channel-server:test verifyPlugin` in `jetbrains` before you open it.
 5. Fill the pull request template.
 6. Do not edit `CHANGELOG.md` or `vscode/CHANGELOG.md`. The release writes them from the
    commit messages.
@@ -213,7 +232,7 @@ has a version of the form `major.minor.patch`.
 
 | Product | Tag | Version file |
 |---|---|---|
-| IntelliJ plugin | `v1.2.3` | `pluginVersion` in `gradle.properties` |
+| IntelliJ plugin | `v1.2.3` | `pluginVersion` in `jetbrains/gradle.properties` |
 | VS Code extension | `vscode/v1.2.3` | `version` in `vscode/package.json` |
 
 Each release workflow stops when the major and minor of its tag differ from those of the

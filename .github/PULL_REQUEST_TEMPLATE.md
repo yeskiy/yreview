@@ -13,8 +13,8 @@ command a reviewer runs to see it.
 
 # Before you ask for a review
 
-- [ ] `./gradlew test :channel-server:test` passes with zero failures.
-- [ ] `./gradlew verifyPlugin` passes.
+- [ ] `./gradlew test :channel-server:test` passes in `jetbrains/` with zero failures.
+- [ ] `./gradlew verifyPlugin` passes in `jetbrains/`.
 - [ ] `CHANGELOG.md` carries an entry under `## [Unreleased]`, for a change a user can see.
 - [ ] The commit messages follow Conventional Commits, and they carry no attribution line.
 - [ ] Every new comment and every new string follows Simplified Technical English.
