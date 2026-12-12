@@ -44,7 +44,7 @@ import java.nio.file.Path
 /** Computes the outputs of each case of `spec/vectors/`. The writer and the test share it. */
 internal object SpecVectors {
 
-    val DIR: Path = Path.of("spec", "vectors")
+    val DIR: Path = Path.of("..", "spec", "vectors")
 
     val json = Json { prettyPrint = true }
 

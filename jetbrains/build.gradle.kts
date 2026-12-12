@@ -105,6 +105,11 @@ intellijPlatform {
     }
 }
 
+// The changelog stays at the repository root, beside cliff.toml that writes it.
+changelog {
+    path = layout.projectDirectory.file("../CHANGELOG.md").asFile.canonicalPath
+}
+
 // --- The channel server ---
 
 // The plugin reads this folder name in ChannelServer, and the session runs the jar in it.
@@ -138,13 +143,13 @@ tasks.test {
     // Two tests read the real jar, so the jar must exist before the tests start.
     inputs.files(channelServer.get())
     // The shared vectors are test data, so a change to them runs the tests again.
-    inputs.dir("spec/vectors")
+    inputs.dir("../spec/vectors")
     systemProperty(
         "y.review.channel.jar",
         layout.projectDirectory.file("channel-server/build/channel/y-review-channel.jar").asFile.absolutePath,
     )
     // The contract test also runs the channel server of the VS Code extension when its bundle exists.
-    systemProperty("y.review.node.channel", layout.projectDirectory.file("vscode/dist/channel.js").asFile.absolutePath)
+    systemProperty("y.review.node.channel", layout.projectDirectory.file("../vscode/dist/channel.js").asFile.canonicalPath)
     // Git reads this file as the global config, so a write outside a test repository has an author on every machine.
     environment("GIT_CONFIG_GLOBAL", layout.projectDirectory.file("src/test/git/gitconfig").asFile.absolutePath)
 }

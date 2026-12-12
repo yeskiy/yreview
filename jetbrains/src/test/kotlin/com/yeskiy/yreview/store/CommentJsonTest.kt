@@ -1,11 +1,11 @@
 package com.yeskiy.yreview.store
 
+import com.yeskiy.yreview.SpecVectors
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
-import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -64,7 +64,7 @@ class CommentJsonTest {
 
     @Test
     fun `location text is the last key and the identifier leaves it out`() {
-        val case = Json.parseToJsonElement(Files.readString(Path.of("spec", "vectors", "carry.json")))
+        val case = Json.parseToJsonElement(Files.readString(SpecVectors.DIR.resolve("carry.json")))
             .jsonObject.getValue("compat").jsonArray.first().jsonObject
         val comment = Comment(
             timestamp = "1787194427",

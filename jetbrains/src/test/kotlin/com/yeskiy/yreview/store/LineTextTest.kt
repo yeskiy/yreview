@@ -1,5 +1,6 @@
 package com.yeskiy.yreview.store
 
+import com.yeskiy.yreview.SpecVectors
 import com.yeskiy.yreview.TempRepo
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -10,7 +11,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.nio.file.Files
-import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -18,7 +18,7 @@ import kotlin.test.assertNull
 /** The writer of `location.text` matches the `snippet` vectors of section 17.4. */
 class LineTextTest {
 
-    private val snippets = Json.parseToJsonElement(Files.readString(Path.of("spec", "vectors", "carry.json")))
+    private val snippets = Json.parseToJsonElement(Files.readString(SpecVectors.DIR.resolve("carry.json")))
         .jsonObject.getValue("snippet").jsonArray.map { it.jsonObject }
 
     private val pair = String(Character.toChars(0x1F600))

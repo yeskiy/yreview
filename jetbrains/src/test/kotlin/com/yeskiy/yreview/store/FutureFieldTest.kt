@@ -1,5 +1,6 @@
 package com.yeskiy.yreview.store
 
+import com.yeskiy.yreview.SpecVectors
 import com.yeskiy.yreview.TempRepo
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -7,7 +8,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.nio.file.Files
-import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 /** A reader of version 1.0 reads, resolves and rewrites a record that holds `location.text`. */
 class FutureFieldTest {
 
-    private val case = Json.parseToJsonElement(Files.readString(Path.of("spec", "vectors", "carry.json")))
+    private val case = Json.parseToJsonElement(Files.readString(SpecVectors.DIR.resolve("carry.json")))
         .jsonObject.getValue("compat").jsonArray.first().jsonObject
 
     private val line = case.getValue("line").jsonPrimitive.content
