@@ -17,6 +17,8 @@ class BridgeStartPlaceTest : BasePlatformTestCase() {
 
     override fun setUp() {
         super.setUp()
+        // An earlier test in the shared light project can leave the bridge running.
+        BridgeService.getInstance(project).stop()
         ReviewSettings.getInstance(project).channel = true
     }
 
