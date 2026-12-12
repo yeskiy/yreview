@@ -137,6 +137,11 @@ object DemoRepo {
         |}
         |""".trimMargin()
 
+    /** Sets the git identity of [repo], so the next review comment carries this author. */
+    fun author(repo: Path, name: String, email: String) = listOf("user.name" to name, "user.email" to email).forEach { (key, value) ->
+        ProcessBuilder("git", "config", key, value).directory(repo.toFile()).inheritIO().start().waitFor()
+    }
+
     /** Deletes [root], writes the repository into it, and returns the repository folder. */
     @OptIn(kotlin.io.path.ExperimentalPathApi::class)
     fun write(root: Path): Path {

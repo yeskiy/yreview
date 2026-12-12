@@ -70,9 +70,10 @@ jobs:
 
       - name: Convert the videos to GIF files
         if: always()
-        working-directory: media
+        working-directory: .
         run: |
-          mkdir -p final sheets
+          mkdir -p media/raw media/final media/sheets
+          cd media
           cp raw/*.png final/ 2>/dev/null || true
           for video in raw/*.mkv; do
             [ -e "$video" ] || continue

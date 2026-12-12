@@ -164,29 +164,27 @@ sourceSets {
     }
 }
 
-val demoMediaImplementation by configurations.getting
-val demoMediaRuntimeOnly by configurations.getting
-
 dependencies {
     intellijPlatform {
-        testFramework(TestFrameworkType.Starter, configurationName = demoMediaImplementation.name)
+        testFramework(TestFrameworkType.Starter, configurationName = "demoMediaImplementation")
     }
-    demoMediaImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
-    demoMediaImplementation("org.kodein.di:kodein-di-jvm:7.20.2")
-    demoMediaImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.1")
-    demoMediaRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    "demoMediaImplementation"("org.junit.jupiter:junit-jupiter:5.12.2")
+    "demoMediaImplementation"("org.kodein.di:kodein-di-jvm:7.20.2")
+    "demoMediaImplementation"("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.1")
+    "demoMediaRuntimeOnly"("org.junit.platform:junit-platform-launcher")
 }
 
 configurations.named("demoMediaRuntimeClasspath") {
     resolutionStrategy.force("org.jetbrains.kotlin:kotlin-reflect:${kotlin.coreLibrariesVersion}")
 }
 
-val recordDemo by intellijPlatformTesting.testIdeUi.registering {
+intellijPlatformTesting.testIdeUi.register("recordDemo") {
     task {
         val demo = sourceSets.getByName("demoMedia")
         testClassesDirs = demo.output.classesDirs
         classpath = demo.runtimeClasspath
-        useJUnitPlatform()
+        // The Starter brings JUnit 4, and the vintage engine then stops the discovery.
+        useJUnitPlatform { includeEngines("junit-jupiter") }
         systemProperty("ide.version", "2026.2.1")
         systemProperty(
             "demo.out",
