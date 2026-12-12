@@ -32,7 +32,12 @@ export class ReviewPreviews implements vscode.Disposable {
 
   private opener: Opener = openOutside
 
-  private readonly disposables: vscode.Disposable[] = []
+  private readonly changed = new vscode.EventEmitter<void>()
+
+  /** Fires when a review preview opens, closes, or changes its active state. */
+  readonly onDidChange = this.changed.event
+
+  private readonly disposables: vscode.Disposable[] = [this.changed]
 
   constructor(
     private readonly extensionUri: vscode.Uri,
@@ -93,6 +98,16 @@ export class ReviewPreviews implements vscode.Disposable {
     return [...this.shown.values()]
   }
 
+  /** The source files of the open review previews. */
+  files(): readonly vscode.Uri[] {
+    return this.all().map((preview) => preview.uri)
+  }
+
+  /** The source file of the review preview in the active tab, or undefined. */
+  activeFile(): vscode.Uri | undefined {
+    return this.current?.panel.active === true ? this.current.uri : undefined
+  }
+
   /** Shows the review preview of a file beside the active group, and makes one when it has none. */
   async open(uri: vscode.Uri): Promise<ReviewPreview> {
     const known = this.shown.get(uri.toString())
@@ -129,11 +144,14 @@ export class ReviewPreviews implements vscode.Disposable {
     if (panel.active) this.current = preview
     panel.onDidChangeViewState((event) => {
       if (event.webviewPanel.active) this.current = preview
+      this.changed.fire()
     })
     preview.onDidClose(() => {
       if (this.shown.get(uri.toString()) === preview) this.shown.delete(uri.toString())
       if (this.current === preview) this.current = undefined
+      this.changed.fire()
     })
+    this.changed.fire()
     return preview
   }
 }

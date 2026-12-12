@@ -123,7 +123,10 @@ export class TaskView implements vscode.TreeDataProvider<Row>, vscode.Disposable
         if (event.affectsConfiguration('yreview.todoFilters')) this.update()
       }),
       ...(key === 'currentFile'
-        ? [vscode.window.onDidChangeActiveTextEditor(() => this.update())]
+        ? [
+            vscode.window.onDidChangeActiveTextEditor(() => this.update()),
+            model.onDidChangePreviews(() => this.update()),
+          ]
         : []),
     )
     this.update()
@@ -281,8 +284,8 @@ export class TaskView implements vscode.TreeDataProvider<Row>, vscode.Disposable
   }
 
   private async activeAnchor(): Promise<Anchor | undefined> {
-    const editor = vscode.window.activeTextEditor
-    return editor === undefined ? undefined : this.model.anchorOf(editor.document.uri)
+    const file = this.model.activeFile()
+    return file === undefined ? undefined : this.model.anchorOf(file)
   }
 
   private walk(parent: Row | undefined, rows: readonly Row[]): void {

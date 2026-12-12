@@ -105,6 +105,46 @@ describe('task views', function views() {
     }
   })
 
+  it('an open review preview keeps the tasks of its outside file after the text tab closes', async () => {
+    const tasks = await taskViews()
+    const project = tasks.view('project')
+    const current = tasks.view('currentFile')
+    const dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'yreview-shown-')))
+    const shown = (...args: string[]): string =>
+      execFileSync('git', args, { cwd: dir, encoding: 'utf8' })
+    const file = vscode.Uri.file(path.join(dir, 'shown.md'))
+    writeFileSync(file.fsPath, '# Shown\n\nTODO: preview task\n')
+    shown('init', '-q', '-b', 'main')
+    shown('config', 'commit.gpgsign', 'false')
+    shown('add', '.')
+    shown('commit', '-q', '-m', 'init')
+    const listed = (rows: readonly ReviewTask[]): boolean =>
+      rows.some((task) => task.text === 'TODO: preview task')
+    const textTabs = (): readonly vscode.Tab[] =>
+      vscode.window.tabGroups.all
+        .flatMap((group) => group.tabs)
+        .filter(
+          (tab) =>
+            tab.input instanceof vscode.TabInputText &&
+            tab.input.uri.toString() === file.toString(),
+        )
+    try {
+      await vscode.window.showTextDocument(file)
+      await until(() => listed(project.rows().tasks))
+      await vscode.commands.executeCommand('yreview.openReviewPreview', file)
+      await vscode.window.tabGroups.close(textTabs())
+      await wait(1000)
+      assert.equal(textTabs().length, 0)
+      assert.ok(listed(project.rows().tasks), 'the Project view lost the task')
+      await until(() => listed(current.rows().tasks))
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors')
+      await until(() => !listed(project.rows().tasks))
+    } finally {
+      await vscode.commands.executeCommand('workbench.action.closeAllEditors')
+      await removeRepository(dir)
+    }
+  })
+
   it('a click on a comment row opens the file and expands the thread', async () => {
     const tasks = await taskViews()
     const comments = await reviewComments()

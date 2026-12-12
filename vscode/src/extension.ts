@@ -152,7 +152,14 @@ export const activate = async (context: vscode.ExtensionContext): Promise<Yrevie
   const reviewPreviews = new ReviewPreviews(context.extensionUri, log)
   context.subscriptions.push(comments, preview, reviewPreviews)
   context.subscriptions.push(commentHooks(reviewPreviews, held.service, comments, log))
-  held.tasks = createTaskViews(held.service, comments, git, log, context.workspaceState)
+  held.tasks = createTaskViews(
+    held.service,
+    comments,
+    git,
+    log,
+    context.workspaceState,
+    reviewPreviews,
+  )
   context.subscriptions.push(held.tasks)
   context.subscriptions.push(...registerViewCommands(held.tasks, log))
   const { tasks } = held

@@ -16,12 +16,16 @@ const uriOfInput = (input: unknown): vscode.Uri | undefined => {
   return 'uri' in input ? (input.uri as vscode.Uri) : undefined
 }
 
-/** The file URIs of every tab group, each once. */
-export const openFileUris = (groups: readonly vscode.TabGroup[]): readonly vscode.Uri[] => [
+/** The file URIs of every tab group and of the review previews, each once. */
+export const openFileUris = (
+  groups: readonly vscode.TabGroup[],
+  previewed: readonly vscode.Uri[] = [],
+): readonly vscode.Uri[] => [
   ...new Map(
     groups
       .flatMap((group) => group.tabs)
       .flatMap((tab) => uriOfInput(tab.input) ?? [])
+      .concat(previewed)
       .filter((uri) => uri.scheme === 'file')
       .map((uri) => [uri.toString(), uri] as const),
   ).values(),

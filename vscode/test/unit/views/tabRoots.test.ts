@@ -136,6 +136,16 @@ describe('the file URIs of open tabs', () => {
       ['/a.txt'],
     )
   })
+
+  it('adds the files of review previews, each once', () => {
+    assert.deepEqual(
+      openFileUris(groupsOf([text, { viewType: 'yreview.preview' }]), [
+        uriOf('/a.txt'),
+        uriOf('/shown.md'),
+      ]).map((uri) => uri.fsPath),
+      ['/a.txt', '/shown.md'],
+    )
+  })
 })
 
 describe('the text of an open tab', () => {

@@ -35,6 +35,7 @@ import {
   watchRepositories,
   workspaceFolders,
 } from './repositories'
+import type { ReviewPreviews } from '../reviewPreview/reviewPreviews'
 import { openFileUris, outsideFiles, outsideKey, outsideRoots, textOfDocuments } from './tabRoots'
 
 export interface ModelSnapshot {
@@ -149,6 +150,9 @@ export class TaskModel implements vscode.Disposable {
 
   private api: GitApi | undefined
 
+  /** Fires when a review preview opens, closes, or changes its active state. */
+  readonly onDidChangePreviews: vscode.Event<void>
+
   /** The outside open files of the last scan, so a tab event that changes nothing starts no scan. */
   private outsideSeen = ''
 
@@ -156,7 +160,9 @@ export class TaskModel implements vscode.Disposable {
     private readonly service: ReviewService,
     private readonly gitPath: string,
     private readonly log: Log,
+    private readonly previews: ReviewPreviews,
   ) {
+    this.onDidChangePreviews = previews.onDidChange
     const stopListening = service.onDidChange(() => this.schedule.request('notes'))
     this.disposables.push(
       this.emitter,
@@ -184,6 +190,7 @@ export class TaskModel implements vscode.Disposable {
       vscode.window.tabGroups.onDidChangeTabs(() =>
         this.delayed.later('tabs', () => this.tabsChanged(), 0),
       ),
+      previews.onDidChange(() => this.delayed.later('tabs', () => this.tabsChanged(), 0)),
       vscode.workspace.onDidChangeWorkspaceFolders(() => this.schedule.request('full')),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration('yreview.todoPatterns')) this.schedule.request('full')
@@ -255,6 +262,11 @@ export class TaskModel implements vscode.Disposable {
   }
 
   /** The repository and the path of a file, cached for each document. */
+  /** The file of the active text editor, else of the review preview in the active tab. */
+  activeFile(): vscode.Uri | undefined {
+    return vscode.window.activeTextEditor?.document.uri ?? this.previews.activeFile()
+  }
+
   anchorOf(uri: vscode.Uri): Promise<Anchor | undefined> {
     if (uri.scheme !== 'file') return Promise.resolve(undefined)
     const cached = this.anchors.get(uri.toString())
@@ -345,7 +357,7 @@ export class TaskModel implements vscode.Disposable {
     signal: AbortSignal,
   ): Promise<ScanInput & { readonly outside: readonly OutsideRoot[] }> {
     const inside = [...roots, ...folders]
-    const uris = openFileUris(vscode.window.tabGroups.all)
+    const uris = this.openUris()
     this.outsideSeen = outsideKey(await outsideFiles(uris, inside, (uri) => this.anchorOf(uri)))
     return {
       gitPath: this.gitPath,
@@ -382,13 +394,15 @@ export class TaskModel implements vscode.Disposable {
   /** A notes scan reads the outside roots again when the set of outside open files changed. */
   private async tabsChanged(): Promise<void> {
     const seen = outsideKey(
-      await outsideFiles(
-        openFileUris(vscode.window.tabGroups.all),
-        [...this.base.roots, ...this.base.folders],
-        (uri) => this.anchorOf(uri),
+      await outsideFiles(this.openUris(), [...this.base.roots, ...this.base.folders], (uri) =>
+        this.anchorOf(uri),
       ),
     )
     if (seen !== this.outsideSeen) this.schedule.request('notes')
+  }
+
+  private openUris(): readonly vscode.Uri[] {
+    return openFileUris(vscode.window.tabGroups.all, this.previews.files())
   }
 
   private async overlay(document: vscode.TextDocument): Promise<void> {

@@ -4,6 +4,7 @@ import type { ReviewComments } from '../comments/controller'
 import { containedPath } from '../core/paths'
 import { guard } from '../guard'
 import type { Log } from '../log'
+import type { ReviewPreviews } from '../reviewPreview/reviewPreviews'
 import type { ReviewService } from '../store/reviewService'
 import type { ReviewTask } from '../tasks/reviewTask'
 import { TabStates } from '../tasks/tabState'
@@ -69,8 +70,9 @@ export const createTaskViews = (
   gitPath: string,
   log: Log,
   state: vscode.Memento,
+  previews: ReviewPreviews,
 ): TaskViews => {
-  const model = new TaskModel(service, gitPath, log)
+  const model = new TaskModel(service, gitPath, log, previews)
   const tabs = new TabStates(state)
   const views = new Map(VIEW_KEYS.map((key) => [key, new TaskView(key, model, tabs, log)] as const))
   const open = (task: ReviewTask): Promise<void> => openTask(task, comments)
