@@ -62,6 +62,33 @@ class TaskChoiceTest {
     }
 
     @Test
+    fun `a copy keeps the outside tasks of the selected rows`() {
+        val target = TaskChoice.copyTarget(emptyList(), listOf(loose("x"), task("b")), all)
+
+        assertEquals(SendScope.SELECTED, target.scope)
+        assertEquals(listOf("x", "b"), target.tasks.map { it.id })
+    }
+
+    @Test
+    fun `a copy of the whole tree keeps the outside tasks`() {
+        val target = TaskChoice.copyTarget(emptyList(), emptyList(), all + loose("x"))
+
+        assertEquals(SendScope.ALL, target.scope)
+        assertEquals(listOf("a", "b", "c", "x"), target.tasks.map { it.id })
+    }
+
+    @Test
+    fun `the toolbar copies outside tasks and sends none of them`() {
+        val facts = ToolbarFacts.of(all + loose("x"), listOf(loose("x")), emptyList(), 0)
+
+        assertEquals(SendScope.SELECTED, facts.copy.scope)
+        assertEquals(listOf("x"), facts.copy.tasks.map { it.id })
+        assertEquals("Copy Selected (1)", facts.copy.copyText)
+        assertEquals(SendScope.NONE, facts.send.scope)
+        assertEquals(TaskLabels.OUTSIDE_SEND, facts.send.description)
+    }
+
+    @Test
     fun `sends the checked tasks first`() {
         val target = TaskChoice.sendTarget(listOf(task("a")), listOf(task("b")), all)
 

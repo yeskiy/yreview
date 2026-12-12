@@ -214,6 +214,11 @@ export class TaskModel implements vscode.Disposable {
     return this.base.outside.length
   }
 
+  /** The store of each open tab root outside the workspace in the last scan. */
+  outsideStores(): readonly { readonly kind: 'git' | 'folder'; readonly root: string }[] {
+    return this.base.outside.map(({ store, root }) => ({ kind: store, root }))
+  }
+
   snapshot(): ModelSnapshot {
     return {
       repositories: withOverlays(

@@ -4,7 +4,6 @@ import type { Log } from '../log'
 import type { ReviewService } from '../store/reviewService'
 import { projectCompletionHost } from '../tasks/completionHost'
 import type { ReviewTask } from '../tasks/reviewTask'
-import { OUTSIDE_TASKS, agentTasks } from '../tasks/taskChoice'
 import { type CloseReport, MAX_CLOSE_IDS, TaskCompletion, problemOf } from '../tasks/taskCompletion'
 import { countOf } from '../tasks/taskLabels'
 import { collectPrompt } from './copyCollect'
@@ -34,6 +33,8 @@ export interface RegisterDeps {
   readonly log: Log
   /** The repository roots of the task model, after its first full scan. */
   readonly gitRoots: () => Promise<readonly string[]>
+  /** The stores of the open files outside the workspace, from the last scan. */
+  readonly outsideStores: () => readonly HandoffStore[]
   readonly openTodos: () => Promise<readonly ReviewTask[]>
   readonly chosenTasks: () => readonly ReviewTask[]
 }
@@ -74,7 +75,17 @@ export const registerHandoff = (
     log: deps.log,
     now: () => new Date(),
   }
-  const stores = (): Promise<readonly HandoffStore[]> => handoffStores(deps.gitRoots, deps.service)
+  // A done file of an outside repository closes its tasks, so its root joins the git roots.
+  const gitRoots = async (): Promise<readonly string[]> => [
+    ...new Set([
+      ...(await deps.gitRoots()),
+      ...deps
+        .outsideStores()
+        .filter((store) => store.kind === 'git')
+        .map((store) => store.root),
+    ]),
+  ]
+  const stores = (): Promise<readonly HandoffStore[]> => handoffStores(gitRoots, deps.service)
   const taskFiles = async (): Promise<readonly string[]> =>
     (await Promise.all((await stores()).map((store) => taskFileOf(writer, store)))).filter(
       (file): file is string => file !== undefined,
@@ -82,12 +93,8 @@ export const registerHandoff = (
   // A TODO whose line is gone closes only when this window handed it out (the sent tasks).
   const close = (ids: readonly string[], limit = MAX_CLOSE_IDS): Promise<CloseReport> =>
     new TaskCompletion(
-      projectCompletionHost(
-        deps.service,
-        deps.gitPath,
-        deps.gitRoots,
-        deps.openTodos,
-        async (open) => sentHandlesOf(await taskFiles(), open, deps.log),
+      projectCompletionHost(deps.service, deps.gitPath, gitRoots, deps.openTodos, async (open) =>
+        sentHandlesOf(await taskFiles(), open, deps.log),
       ),
     ).close(ids, limit)
   const watch = new DoneWatch(close, announce, deps.log)
@@ -98,15 +105,19 @@ export const registerHandoff = (
   ): Promise<WrittenHandoff | undefined> => writeHandoff(writer, store, tasks)
 
   const copy = async (given?: unknown): Promise<void> => {
-    const chosen = isTaskList(given) ? given : deps.chosenTasks()
-    const tasks = agentTasks(chosen)
+    const tasks = isTaskList(given) ? given : deps.chosenTasks()
     if (tasks.length === 0) {
-      vscode.window.showWarningMessage(chosen.length === 0 ? NO_TASK : OUTSIDE_TASKS)
+      vscode.window.showWarningMessage(NO_TASK)
       return
     }
+    // An outside folder store gets no task file, so the prompt asks the agent to answer.
+    const loose = deps.outsideStores().filter((store) => store.kind === 'folder')
     const outcome = await vscode.window.withProgress(
       { location: vscode.ProgressLocation.Notification, title: 'Copying the Review Tasks' },
-      async () => collectPrompt(tasks, await stores(), write),
+      async () =>
+        collectPrompt(tasks, [...(await stores()), ...loose], (store, group) =>
+          loose.includes(store) ? Promise.resolve(undefined) : write(store, group),
+        ),
     )
     await vscode.env.clipboard.writeText(outcome.text)
     const head = `The clipboard holds ${countOf(outcome.tasks, 'task')} of ${countOf(outcome.folders, 'folder')}.`

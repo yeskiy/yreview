@@ -166,6 +166,12 @@ object TaskScan {
     /** How many store roots outside the project have an open file. It reads the store cache only, so it starts no git. */
     fun outsideCount(project: Project): Int = cachedOutside(project) { null }.size
 
+    /** The git roots outside the project with an open file. A done file there closes their tasks. */
+    fun outsideGitRoots(project: Project): List<VirtualFile> =
+        cachedOutside(project) { ReviewService.getInstance(project).anchorOf(it) }
+            .filter { it.kind == StoreKind.GIT }
+            .mapNotNull { LocalFileSystem.getInstance().findFileByPath(it.root) }
+
     /** The outside roots from the store cache. [miss] answers an open outside file that has no cached answer. */
     internal fun cachedOutside(project: Project, miss: (VirtualFile) -> AnchorResult?): List<OutsideRoot> {
         val service = ReviewService.getInstance(project)

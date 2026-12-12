@@ -357,10 +357,27 @@ describe('comments on loose files in an empty window', () => {
         'yreview.copyTasks',
         branches().flatMap((each) => each.tasks),
       )
+      const names = [first, second].map((dir) => path.basename(dir ?? '')).sort()
       assert.deepEqual(shown, [
         'The agent works in the workspace folder, so it does not take these tasks.',
-        'The agent works in the workspace folder, so it does not take these tasks.',
+        `The clipboard holds 3 tasks of 3 folders. The extension wrote no task file for ${names.join(', ')}, so it closes no task of that folder by itself. The prompt asks the agent to answer instead.`,
       ])
+      const written = path.join(repo ?? '', '.git', 'y-review')
+      assert.ok(
+        readdirSync(written).some((entry) => existsSync(path.join(written, entry, 'tasks.json'))),
+        'no task file in the outside repository',
+      )
+      const prompt = await vscode.env.clipboard.readText()
+      ;[
+        path.join(first ?? '', 'x.md'),
+        path.join(second ?? '', 'y.md'),
+        path.join(repo ?? '', 'z.md'),
+      ].forEach((file) =>
+        assert.ok(
+          prompt.toLowerCase().includes(`${file.replaceAll('\\', '/').toLowerCase()}:1`),
+          `the prompt does not name ${file}`,
+        ),
+      )
       assert.deepEqual(tasks.chosenTasks(), [])
 
       const tab = vscode.window.tabGroups.all

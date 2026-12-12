@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 
 import { RULES, TITLE } from '../../../src/handoff/agentGuide'
-import { EMPTY, type PromptFolder, closing, copyPrompt } from '../../../src/handoff/copyPrompt'
+import {
+  EMPTY,
+  OUTSIDE_PATHS,
+  type PromptFolder,
+  closing,
+  copyPrompt,
+} from '../../../src/handoff/copyPrompt'
 import type { ReviewTask } from '../../../src/tasks/reviewTask'
 import { task } from '../tasks/fixtures'
 
@@ -248,5 +254,54 @@ describe('copy prompt', () => {
         `- Report a finished task in \`${API_DONE}\`.`,
       ].join('\n'),
     )
+  })
+
+  // --- A folder outside the workspace ---
+
+  const far = task({
+    id: 'k2',
+    path: 'analysis/results.md',
+    startLine: 52,
+    endLine: 52,
+    text: 'Check this number.',
+    filePath: 'E:/far/research/analysis/results.md',
+    rootPath: 'E:/far/research',
+    outside: true,
+  })
+  const farFolder = (store: 'git' | 'folder', written: boolean): PromptFolder => ({
+    store,
+    name: 'research',
+    root: 'E:/far/research',
+    done: written ? 'E:/far/research/.git/y-review/done.txt' : '',
+    commit: store === 'git' ? API_COMMIT : '',
+    tasks: [far],
+    written,
+  })
+
+  it('names the absolute path of a task outside the workspace', () => {
+    const text = copyPrompt([farFolder('git', true)])
+    assert.ok(
+      text.includes('k2 comment E:/far/research/analysis/results.md:52\nCheck this number.'),
+    )
+    assert.ok(!text.includes(' analysis/results.md:52'))
+  })
+
+  it('says that the paths of a folder outside the workspace are absolute', () => {
+    assert.equal(
+      closing(farFolder('git', true)),
+      [
+        '- The repository is `E:/far/research`.',
+        `- ${OUTSIDE_PATHS}`,
+        '- The tasks belong to the git commit 44787c6.',
+        '- Report a finished task in `E:/far/research/.git/y-review/done.txt`.',
+      ].join('\n'),
+    )
+  })
+
+  it('asks for the answer for a folder store outside the workspace', () => {
+    const text = closing(farFolder('folder', false))
+    assert.ok(text.startsWith('- The folder is `E:/far/research`.'))
+    assert.ok(text.includes(OUTSIDE_PATHS))
+    assert.ok(text.includes(NO_FILE))
   })
 })

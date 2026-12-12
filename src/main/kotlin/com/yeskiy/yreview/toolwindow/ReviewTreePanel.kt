@@ -868,7 +868,7 @@ class ReviewTreePanel(private val project: Project, private val scope: TaskScope
      * A selection that spans two repositories therefore reaches one agent in one paste.
      */
     private fun copy() {
-        val chosen = target().tasks
+        val chosen = toolbarFacts(selectedTasks()).copy.tasks
         if (chosen.isEmpty()) {
             ReviewNotice.warn(project, NO_TASK)
             return
@@ -927,7 +927,9 @@ class ReviewTreePanel(private val project: Project, private val scope: TaskScope
     private fun folderOf(root: String, tasks: List<ReviewTask>): PromptFolder {
         val repository = repositories.firstOrNull { it.root.path == root }
         val store = repository?.let { ReviewService.getInstance(project).storeAt(it.root) }
-        val files = if (store == null) null else writeFiles(store, repository, tasks)
+        // An outside folder store gets no task file, so the prompt asks the agent to answer.
+        val loose = repository?.outside != null && store?.kind == StoreKind.FOLDER
+        val files = if (store == null || loose) null else writeFiles(store, repository, tasks)
         return PromptFolder(
             store = store?.kind ?: StoreKind.GIT,
             name = root.substringAfterLast('/'),
@@ -1569,7 +1571,7 @@ class ReviewTreePanel(private val project: Project, private val scope: TaskScope
         override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
         override fun update(event: AnActionEvent) {
-            val target = factsOf(event).send
+            val target = factsOf(event).copy
             event.presentation.text = target.copyText
             event.presentation.description = target.copyDescription
             event.presentation.isVisible = true

@@ -18,6 +18,8 @@ export interface WriteTarget {
 
 export interface ToolbarFacts {
   readonly send: SendTarget
+  /** A copy also takes the tasks outside the workspace, because the prompt names their whole paths. */
+  readonly copy: SendTarget
   readonly write: WriteTarget
   readonly anyTask: boolean
   readonly anyCheck: boolean
@@ -34,12 +36,11 @@ export const OUTSIDE_TASKS =
 export const agentTasks = (tasks: readonly ReviewTask[]): readonly ReviewTask[] =>
   tasks.filter((task) => task.outside !== true)
 
-/** The checked tasks for the agent, else the selected tasks for the agent. */
+/** The checked tasks, else the selected tasks. A send then drops the tasks outside the workspace. */
 export const chosenOf = (
   checked: readonly ReviewTask[],
   selected: readonly ReviewTask[],
-): readonly ReviewTask[] =>
-  agentTasks(checked).length > 0 ? agentTasks(checked) : agentTasks(selected)
+): readonly ReviewTask[] => (checked.length > 0 ? checked : selected)
 
 /** A check box beats a selected row, and a selected row beats the whole tree. */
 export const sendTarget = (
@@ -151,6 +152,7 @@ export const toolbarFacts = (
   checkCount: number,
 ): ToolbarFacts => ({
   send: sendTarget(agentTasks(checked), agentTasks(selected), agentTasks(all)),
+  copy: sendTarget(checked, selected, all),
   write: writeTarget(checked, selected),
   anyTask: all.length > 0,
   anyCheck: checkCount > 0,

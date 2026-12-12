@@ -206,9 +206,8 @@ class TaskCompletion(private val project: Project) {
     private fun closeComments(given: List<String>): List<CommentOutcome> {
         if (given.isEmpty()) return emptyList()
         val service = ReviewService.getInstance(project)
-        val found = service.storeRoots().flatMap { store ->
-            service.bookForRoot(store.root).tasks().map { store.root to it }
-        }
+        val roots = (service.storeRoots().map { it.root } + TaskScan.outsideGitRoots(project)).distinct()
+        val found = roots.flatMap { root -> service.bookForRoot(root).tasks().map { root to it } }
         val ids = found.map { it.second.id }
         val log = ShareLog.getInstance(project)
         return given.map { text -> outcomeOf(service, found, ids, text, log.forward(text)) }

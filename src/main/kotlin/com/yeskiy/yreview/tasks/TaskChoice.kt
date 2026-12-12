@@ -26,7 +26,7 @@ data class SendTarget(val scope: SendScope, val tasks: List<ReviewTask>, val out
             SendScope.NONE -> if (outside > 0) TaskLabels.OUTSIDE_SEND else "This project has no open review task."
         }
 
-    /** The words of the copy button. The copy takes the same rows the send takes. */
+    /** The words of the copy button. */
     val copyText: String
         get() = when (scope) {
             SendScope.CHECKED -> "Copy Checked (${tasks.size})"
@@ -120,6 +120,18 @@ object TaskChoice {
         }
         val (outside, open) = tasks.partition { it.outside }
         return SendTarget(if (open.isEmpty()) SendScope.NONE else scope, open, outside.size)
+    }
+
+    /** The rows of a copy. A copy keeps the outside tasks, because the prompt names their whole paths. */
+    fun copyTarget(
+        checked: List<ReviewTask>,
+        selected: List<ReviewTask>,
+        all: List<ReviewTask>,
+    ): SendTarget = when {
+        checked.isNotEmpty() -> SendTarget(SendScope.CHECKED, checked)
+        selected.isNotEmpty() -> SendTarget(SendScope.SELECTED, selected)
+        all.isNotEmpty() -> SendTarget(SendScope.ALL, all)
+        else -> SendTarget(SendScope.NONE, emptyList())
     }
 
     /** The rows of a resolve or a delete. The whole tree is never one of the answers. */

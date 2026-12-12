@@ -37,6 +37,8 @@ object CopyPrompt {
 
     const val EMPTY = "No open review task is selected."
 
+    const val OUTSIDE_PATHS = "This folder is outside the workspace, so every file path below is absolute."
+
     private const val SHORT_COMMIT = 7
 
     fun of(folders: List<PromptFolder>): String {
@@ -56,14 +58,14 @@ object CopyPrompt {
     fun closing(folder: PromptFolder): String = when (folder.store) {
         StoreKind.GIT -> listOfNotNull(
             "- The repository is `${folder.root}`.",
-            "- Every file path below starts from that folder.",
+            pathLine(folder),
             commitLine(folder),
             reportLine(folder),
         ).joinToString("\n")
 
         StoreKind.FOLDER -> listOf(
             "- The folder is `${folder.root}`.",
-            "- Every file path below starts from that folder.",
+            pathLine(folder),
             "- No git repository holds this folder, so the comments live in the " +
                 "`${FolderStore.FOLDER}` folder and no commit belongs to them.",
             reportLine(folder),
@@ -79,7 +81,12 @@ object CopyPrompt {
     private fun section(index: Int, size: Int, folder: PromptFolder): String =
         "## Folder ${index + 1} of $size: ${folder.name}\n\n" +
             "${closing(folder)}\n\n" +
-            folder.tasks.joinToString("\n\n") { TaskLabels.plainText(it) }
+            folder.tasks.joinToString("\n\n") {
+                TaskLabels.plainText(if (it.outside) it.copy(path = it.filePath) else it)
+            }
+
+    private fun pathLine(folder: PromptFolder): String =
+        if (folder.tasks.any { it.outside }) "- $OUTSIDE_PATHS" else "- Every file path below starts from that folder."
 
     private fun commitLine(folder: PromptFolder): String? =
         if (folder.commit.isEmpty()) {

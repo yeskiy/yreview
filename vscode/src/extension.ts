@@ -171,6 +171,7 @@ export const activate = async (context: vscode.ExtensionContext): Promise<Yrevie
     gitPath: git,
     log,
     gitRoots: () => tasks.model.readyRoots(),
+    outsideStores: () => tasks.model.outsideStores(),
     openTodos: () => tasks.openTodos(),
     chosenTasks: () => tasks.chosenTasks(),
   })

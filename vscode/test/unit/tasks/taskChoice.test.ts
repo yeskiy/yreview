@@ -48,22 +48,28 @@ describe('task choice', () => {
   describe('tasks outside the workspace', () => {
     const outside = { ...item('o'), outside: true }
 
-    it('the chosen tasks drop an outside task from the checked tasks', () => {
-      assert.deepEqual(ids(chosenOf([outside, item('a')], [])), ['a'])
+    it('the chosen tasks keep an outside task, because a copy takes it', () => {
+      assert.deepEqual(ids(chosenOf([], [item('b'), outside])), ['b', 'o'])
     })
 
-    it('the chosen tasks drop an outside task from the selected tasks', () => {
-      assert.deepEqual(ids(chosenOf([], [item('b'), outside])), ['b'])
+    it('the checked tasks beat the selected tasks', () => {
+      assert.deepEqual(ids(chosenOf([item('a')], [outside])), ['a'])
     })
 
-    it('only outside tasks give no chosen task', () => {
-      assert.deepEqual(chosenOf([outside], [outside]), [])
+    it('only outside tasks give outside chosen tasks', () => {
+      assert.deepEqual(ids(chosenOf([], [outside])), ['o'])
     })
 
     it('the send target of the toolbar leaves out outside tasks', () => {
       const facts = toolbarFacts([item('a'), outside], [outside], [], 0)
       assert.equal(facts.send.scope, 'all')
       assert.deepEqual(ids(facts.send.tasks), ['a'])
+    })
+
+    it('the copy target of the toolbar keeps outside tasks', () => {
+      const facts = toolbarFacts([item('a'), outside], [outside], [], 0)
+      assert.equal(facts.copy.scope, 'selected')
+      assert.deepEqual(ids(facts.copy.tasks), ['o'])
     })
 
     it('the reason names the workspace folder', () => {

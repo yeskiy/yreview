@@ -12,6 +12,8 @@ package com.yeskiy.yreview.tasks
  */
 data class ToolbarFacts(
     val send: SendTarget,
+    /** The rows of the copy button. They keep the tasks outside the project. */
+    val copy: SendTarget,
     val write: WriteTarget,
     /** True while the tree holds a task. The check-all button reads it. */
     val anyTask: Boolean,
@@ -29,6 +31,7 @@ data class ToolbarFacts(
          * nothing to act on.
          */
         val EMPTY = ToolbarFacts(
+            SendTarget(SendScope.NONE, emptyList()),
             SendTarget(SendScope.NONE, emptyList()),
             WriteTarget(WriteScope.NONE, emptyList(), emptyList()),
             anyTask = false,
@@ -48,6 +51,7 @@ data class ToolbarFacts(
             checkCount: Int,
         ): ToolbarFacts = ToolbarFacts(
             TaskChoice.sendTarget(checked, selected, all),
+            TaskChoice.copyTarget(checked, selected, all),
             TaskChoice.writeTarget(checked, selected),
             anyTask = all.isNotEmpty(),
             anyCheck = checkCount > 0,

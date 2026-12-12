@@ -8,6 +8,9 @@ export const EMPTY = 'No open review task is selected.'
 
 const SHORT_COMMIT = 7
 
+export const OUTSIDE_PATHS =
+  'This folder is outside the workspace, so every file path below is absolute.'
+
 /** One folder of the prompt. `written` is false when the extension wrote no file there. */
 export interface PromptFolder {
   readonly store: StoreKind
@@ -29,18 +32,24 @@ const commitLine = (folder: PromptFolder): readonly string[] =>
     ? []
     : [`- The tasks belong to the git commit ${folder.commit.slice(0, SHORT_COMMIT)}.`]
 
+const isOutside = (folder: PromptFolder): boolean =>
+  folder.tasks.some((task) => task.outside === true)
+
+const pathLine = (folder: PromptFolder): string =>
+  isOutside(folder) ? `- ${OUTSIDE_PATHS}` : '- Every file path below starts from that folder.'
+
 /** The closing instructions of one folder. Each kind of store answers here and nowhere else. */
 export const closing = (folder: PromptFolder): string =>
   (folder.store === 'git'
     ? [
         `- The repository is \`${folder.root}\`.`,
-        '- Every file path below starts from that folder.',
+        pathLine(folder),
         ...commitLine(folder),
         reportLine(folder),
       ]
     : [
         `- The folder is \`${folder.root}\`.`,
-        '- Every file path below starts from that folder.',
+        pathLine(folder),
         `- No git repository holds this folder, so the comments live in the \`${FOLDER}\` folder and no commit belongs to them.`,
         reportLine(folder),
       ]
@@ -54,7 +63,7 @@ const head = (groups: readonly PromptFolder[]): string =>
 
 const section = (index: number, size: number, folder: PromptFolder): string =>
   `## Folder ${index + 1} of ${size}: ${folder.name}\n\n${closing(folder)}\n\n${folder.tasks
-    .map(plainText)
+    .map((task) => plainText(task.outside === true ? { ...task, path: task.filePath } : task))
     .join('\n\n')}`
 
 /** The rules first and whole, then one section for each folder that holds a task. */

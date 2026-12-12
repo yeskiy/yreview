@@ -282,4 +282,56 @@ class CopyPromptTest {
             CopyPrompt.closing(api()),
         )
     }
+
+    // --- A folder outside the project ---
+
+    private val far = ReviewTask(
+        id = "k2",
+        kind = TaskKind.COMMENT,
+        path = "analysis/results.md",
+        startLine = 52,
+        endLine = 52,
+        text = "Check this number.",
+        filePath = "E:/far/research/analysis/results.md",
+        rootPath = "E:/far/research",
+        outside = true,
+    )
+
+    private fun farFolder(store: StoreKind, written: Boolean) = PromptFolder(
+        store = store,
+        name = "research",
+        root = "E:/far/research",
+        done = if (written) "E:/far/research/.git/y-review/done.txt" else "",
+        commit = if (store == StoreKind.GIT) apiCommit else "",
+        tasks = listOf(far),
+        written = written,
+    )
+
+    @Test
+    fun `names the absolute path of a task outside the project`() {
+        val text = CopyPrompt.of(listOf(farFolder(StoreKind.GIT, true)))
+        assertTrue(text.contains("k2 comment E:/far/research/analysis/results.md:52\nCheck this number."))
+        assertFalse(text.contains(" analysis/results.md:52"))
+    }
+
+    @Test
+    fun `says that the paths of a folder outside the project are absolute`() {
+        assertEquals(
+            listOf(
+                "- The repository is `E:/far/research`.",
+                "- ${CopyPrompt.OUTSIDE_PATHS}",
+                "- The tasks belong to the git commit 44787c6.",
+                "- Report a finished task in `E:/far/research/.git/y-review/done.txt`.",
+            ).joinToString("\n"),
+            CopyPrompt.closing(farFolder(StoreKind.GIT, true)),
+        )
+    }
+
+    @Test
+    fun `asks for the answer for a folder store outside the project`() {
+        val text = CopyPrompt.closing(farFolder(StoreKind.FOLDER, false))
+        assertTrue(text.startsWith("- The folder is `E:/far/research`."))
+        assertTrue(text.contains(CopyPrompt.OUTSIDE_PATHS))
+        assertTrue(text.contains("Name every finished identifier in your answer instead."))
+    }
 }
