@@ -4,38 +4,45 @@
   <vendor url="https://github.com/yeskiy" email="39830788+yeskiy@users.noreply.github.com">yeskiy</vendor>
   <description><![CDATA[
     <p>
-      Yreview writes a code review comment on any line of the editor and on any line of a
-      diff. The plugin stores each comment as a git note in the git-appraise format. A
-      comment therefore travels with the repository, and it needs no server and no account.
+      Mark up code that an AI agent wrote in IntelliJ IDEA, then send or copy those comments back
+      to the agent to fix. Yreview stores each comment as a git note in the git-appraise format
+      inside your repository, with no server and no account.
     </p>
     <ul>
       <li>
-        Write a comment on one line or on a range of lines. The editor, the diff view, and
-        the Markdown preview all accept the action.
+        <b>Comment in place:</b> mark any line, range, diff side, or Markdown preview selection in
+        Markdown cards with Resolve and Delete buttons
       </li>
       <li>
-        Keep a comment on your machine, or push it to your own git remote so that the team
-        reads it.
+        <b>Local by default, shared by choice:</b> keep notes local in git, or push shared notes to
+        your remote so teammates read them
       </li>
       <li>
-        Write a comment on a file that no git repository covers. The plugin keeps the record
-        in a folder. It moves the record into the git notes as soon as a repository covers
-        the file.
+        <b>Works outside git:</b> store local comments in a <b>.y-review</b> folder until a git
+        repository with a commit covers those files
       </li>
       <li>
-        Read every open comment and every TODO item of the project in one tool window. The
-        window holds four tabs and a preview pane.
+        <b>One task window:</b> track open comments and IDE TODO items across Project, Current
+        File, Scope Based, and Changelist tabs with a preview pane
       </li>
       <li>
-        Send the open tasks to a command line agent that runs in a tool window beside the
-        editor.
+        <b>Live send or clipboard copy:</b> send tasks live to Claude Code or OpenCode, or copy
+        prompts and handoff files for seven other agents
       </li>
       <li>
-        Copy the same tasks to the clipboard for any other agent. The plugin also writes the
-        tasks into the git directory as files.
+        <b>Automatic resolution:</b> when an agent calls review_resolve or appends finished task
+        IDs to done.txt, Yreview marks each comment resolved
       </li>
-      <li>The plugin resolves a comment when the agent reports that the task is done.</li>
+      <li>
+        <b>Same notes across editors:</b> teams using IntelliJ IDEA and VS Code read and write the
+        same git notes on matching major and minor versions
+      </li>
     </ul>
+    <p>
+      Yreview registers four review tools on the built-in IDE MCP server so an agent can list,
+      add, open, and resolve comments. On macOS, assign a shortcut for Add Review Comment in
+      Settings, Keymap, because the plugin removes the default key there.
+    </p>
     <p>
       Source code and issue tracker:
       <a href="https://github.com/yeskiy/yreview">https://github.com/yeskiy/yreview</a>
