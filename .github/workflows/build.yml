@@ -31,6 +31,10 @@ jobs:
   build:
     name: Build the plugin
     runs-on: ubuntu-latest
+    # The plugin build lives in jetbrains/, so each run step starts there.
+    defaults:
+      run:
+        working-directory: jetbrains
     steps:
       # The IntelliJ IDEA distribution takes about 1.6 GB, and the verifier takes as much
       # again. The tool cache stays, because it holds the Java runtime of the next step.
@@ -67,12 +71,16 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: plugin-archive
-          path: build/distributions/*.zip
+          path: jetbrains/build/distributions/*.zip
 
   test:
     name: Run the tests
     needs: build
     runs-on: ubuntu-latest
+    # The plugin build lives in jetbrains/, so each run step starts there.
+    defaults:
+      run:
+        working-directory: jetbrains
     steps:
       - name: Free the disk
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -121,15 +129,19 @@ jobs:
         with:
           name: test-reports
           path: |
-            build/reports/tests
-            build/test-results/test
-            channel-server/build/reports/tests
-            channel-server/build/test-results/test
+            jetbrains/build/reports/tests
+            jetbrains/build/test-results/test
+            jetbrains/channel-server/build/reports/tests
+            jetbrains/channel-server/build/test-results/test
 
   verify:
     name: Verify the plugin
     needs: build
     runs-on: ubuntu-latest
+    # The plugin build lives in jetbrains/, so each run step starts there.
+    defaults:
+      run:
+        working-directory: jetbrains
     steps:
       - name: Free the disk
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -169,7 +181,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: plugin-verifier-report
-          path: build/reports/pluginVerifier
+          path: jetbrains/build/reports/pluginVerifier
 
   # The release run writes CHANGELOG.md from cliff.toml before any Gradle task starts. A
   # broken configuration would stop that run after the tag is public, and a tag is hard to

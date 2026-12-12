@@ -16,10 +16,12 @@
 # read the same. cliff.toml holds the rule that maps a commit type to a section.
 name: Release
 
+# A start by hand is a dry run. It runs the tests, the verifier and an unsigned build only.
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -39,6 +41,7 @@ jobs:
       # The extension tags vscode/v1.2.3 do not match the filter v*. This check stops a tag
       # such as v1.0.0-test or vscode-v1 that the filter takes, before any other step runs.
       - name: Check that the tag is a plugin release tag
+        if: github.event_name == 'push'
         run: |
           if ! printf '%s' "$GITHUB_REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
             echo "The tag $GITHUB_REF_NAME is not a plugin release tag of the form v1.2.3." >&2
@@ -65,18 +68,23 @@ jobs:
       # reads the change notes for the build version, so two different numbers would carry
       # the notes of an earlier release to the Marketplace.
       - name: Check that the tag and the build name one version
+        if: github.event_name == 'push'
         run: |
           tag_version="${GITHUB_REF_NAME#v}"
-          build_version=$(sed -n 's/^pluginVersion=//p' gradle.properties)
+          build_version=$(sed -n 's/^pluginVersion=//p' jetbrains/gradle.properties)
           if [ "$tag_version" != "$build_version" ]; then
-            echo "The tag names version $tag_version, and gradle.properties names $build_version." >&2
+            echo "The tag names version $tag_version, and jetbrains/gradle.properties names $build_version." >&2
             echo "Set pluginVersion to $tag_version, then tag the release again." >&2
             exit 1
           fi
-          # Both products keep one major and minor. CONTRIBUTING.md gives the rule.
+
+      # Both products keep one major and minor. CONTRIBUTING.md gives the rule.
+      - name: Check that both products name one major and minor
+        run: |
+          build_version=$(sed -n 's/^pluginVersion=//p' jetbrains/gradle.properties)
           extension_version=$(node -p "require('./vscode/package.json').version")
-          if [ "${tag_version%.*}" != "${extension_version%.*}" ]; then
-            echo "The plugin names ${tag_version%.*}, and vscode/package.json names ${extension_version%.*}." >&2
+          if [ "${build_version%.*}" != "${extension_version%.*}" ]; then
+            echo "The plugin names ${build_version%.*}, and vscode/package.json names ${extension_version%.*}." >&2
             echo "Release both products with the same major and minor." >&2
             exit 1
           fi
@@ -93,6 +101,7 @@ jobs:
       # writes. The IntelliJ Platform Gradle Plugin takes the change notes from the section
       # of the build version, therefore the fresh file needs no other wiring.
       - name: Write the changelog from the commit messages
+        if: github.event_name == 'push'
         uses: orhun/git-cliff-action@3d96a18cc4ec17e9dc69ddcc424ccafaf1f78ce2 # v4.9.0
         with:
           config: cliff.toml
@@ -101,6 +110,7 @@ jobs:
       # The release page takes the section of this tag alone. The header of the file holds
       # the title and the Unreleased heading, and neither one belongs on a release page.
       - name: Write the release notes of this tag
+        if: github.event_name == 'push'
         uses: orhun/git-cliff-action@3d96a18cc4ec17e9dc69ddcc424ccafaf1f78ce2 # v4.9.0
         with:
           config: cliff.toml
@@ -117,6 +127,7 @@ jobs:
       # catches the failure that remains. Every commit of a tag can carry a type that
       # cliff.toml skips, and the release page would then carry no text at all.
       - name: Read the release notes
+        if: github.event_name == 'push'
         run: |
           sed -e '0,/^## \[/d' "${RUNNER_TEMP}/release-notes-raw.md" \
             | sed -e '/./,$!d' > "${RUNNER_TEMP}/release-notes.md"
@@ -141,9 +152,11 @@ jobs:
       # A release must never carry a failing test or a verifier problem. The Marketplace
       # review team runs the same verifier, and a rejected upload costs days.
       - name: Run the tests
+        working-directory: jetbrains
         run: ./gradlew test :channel-server:test --console=plain
 
       - name: Run the JetBrains Plugin Verifier
+        working-directory: jetbrains
         run: ./gradlew verifyPlugin --console=plain
 
       # The certificate chain reaches the build as a file, and never as an inline value.
@@ -152,6 +165,7 @@ jobs:
       # reaches that task once. The secret holds the chain in PEM form, or in base64, and
       # this step writes the PEM form either way. It prints no part of the secret.
       - name: Write the certificate chain to a file
+        if: github.event_name == 'push'
         env:
           CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
         run: |
@@ -166,16 +180,26 @@ jobs:
           echo "CERTIFICATE_CHAIN_FILE=$chain" >> "$GITHUB_ENV"
 
       - name: Build and sign the plugin archive
+        if: github.event_name == 'push'
+        working-directory: jetbrains
         env:
           PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
           PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
         run: ./gradlew buildPlugin signPlugin --console=plain
+
+      # The dry run builds the archive with no key, so this step reads no secret.
+      - name: Build the plugin archive without a signature
+        if: github.event_name != 'push'
+        working-directory: jetbrains
+        run: ./gradlew buildPlugin --console=plain
 
       # Without a key the signPlugin task skips itself, and Gradle then reports
       # verifyPluginSignature as NO-SOURCE and passes. That task alone therefore lets
       # an unsigned build through. The archive is counted first, so a missing
       # signature stops the run here.
       - name: Check the signature
+        if: github.event_name == 'push'
+        working-directory: jetbrains
         run: |
           count=$(ls build/distributions/*-signed.zip 2>/dev/null | wc -l)
           if [ "$count" -ne 1 ]; then
@@ -188,6 +212,8 @@ jobs:
       # This task updates a listing that already exists. The first version of a plugin
       # goes through the web form at https://plugins.jetbrains.com/plugin/add .
       - name: Publish the plugin to the JetBrains Marketplace
+        if: github.event_name == 'push'
+        working-directory: jetbrains
         env:
           PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
           PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
@@ -203,6 +229,7 @@ jobs:
       # the command in a tag named v1.0.0$(id). Git accepts such a name for a tag. Bash
       # expands a variable after it parses the line, therefore the value stays text.
       - name: Create the GitHub release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
@@ -210,7 +237,7 @@ jobs:
           gh release create "$TAG" \
             --title "$TAG" \
             --notes-file "${RUNNER_TEMP}/release-notes.md" \
-            build/distributions/*-signed.zip
+            jetbrains/build/distributions/*-signed.zip
 
       # The file in the repository must carry the release that shipped. This job starts on
       # a tag, which leaves the checkout on no branch, so the step reads main and writes the
@@ -230,6 +257,7 @@ jobs:
       # reaches the changelog of the next release. The squash carries the same subject, so
       # the commit on main keeps that type.
       - name: Write the changelog back to main
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

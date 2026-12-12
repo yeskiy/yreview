@@ -60,9 +60,9 @@ jobs:
             fi
           fi
           # Both products keep one major and minor. CONTRIBUTING.md gives the rule.
-          plugin_version=$(sed -n 's/^pluginVersion=//p' ../gradle.properties)
+          plugin_version=$(sed -n 's/^pluginVersion=//p' ../jetbrains/gradle.properties)
           if [ "${version%.*}" != "${plugin_version%.*}" ]; then
-            echo "The extension names ${version%.*}, and gradle.properties names ${plugin_version%.*}." >&2
+            echo "The extension names ${version%.*}, and jetbrains/gradle.properties names ${plugin_version%.*}." >&2
             echo "Release both products with the same major and minor." >&2
             exit 1
           fi
@@ -107,6 +107,7 @@ jobs:
           cache-read-only: true
 
       - name: Check the plugin against the shared vectors
+        working-directory: jetbrains
         run: ./gradlew :test --tests '*SpecVectorsTest' --console=plain
 
       - name: Package the VSIX

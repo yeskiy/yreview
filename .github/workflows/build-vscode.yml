@@ -8,13 +8,13 @@ on:
     paths:
       - "vscode/**"
       - "spec/**"
-      - "channel-server/**"
+      - "jetbrains/channel-server/**"
       - ".github/workflows/build-vscode.yml"
   pull_request:
     paths:
       - "vscode/**"
       - "spec/**"
-      - "channel-server/**"
+      - "jetbrains/channel-server/**"
       - ".github/workflows/build-vscode.yml"
   workflow_dispatch:
 
@@ -81,7 +81,7 @@ jobs:
 
       - name: Build the Kotlin channel server for the contract
         if: matrix.os == 'ubuntu-latest' && matrix.vscode == 'stable'
-        working-directory: .
+        working-directory: jetbrains
         run: |
           ./gradlew :channel-server:channelJar --console=plain
           echo "YREVIEW_CHANNEL_JAR=$PWD/channel-server/build/channel/y-review-channel.jar" >> "$GITHUB_ENV"
