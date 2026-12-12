@@ -74,14 +74,14 @@ Open the Yreview container in the activity bar to see open review comments and T
 | View          | Content                                                           |
 | ------------- | ----------------------------------------------------------------- |
 | Project       | Open comments and TODO items of the workspace                     |
-| Current File  | Open comments and TODO items of the current file                  |
+| Current File  | Open comments and TODO items of the current file or its preview   |
 | Local Changes | Open comments and TODO items of the files that `git status` names |
 
 Each view provides Filter (glob), Group By, Show and Hide Resolved Comments, Previous and Next Task, Check All, Clear Checks, Resolve, and Delete. Run `Yreview: Send Review Tasks to the Agent` or `Yreview: Copy Review Tasks` to hand tasks to an agent.
 
 ![The three task views in the activity bar](https://raw.githubusercontent.com/yeskiy/yreview/main/docs/images/vscode/task-views.png)
 
-Yreview finds TODO items using `git grep` and the patterns in `yreview.todoPatterns`. A slow pattern makes the scan slow. An open tab outside the workspace adds a separate branch for open files only, with no check boxes. Send skips those outside tasks, while Copy includes them with absolute paths.
+Yreview finds TODO items using `git grep` and the patterns in `yreview.todoPatterns`. A slow pattern makes the scan slow. An open tab or review preview of a file outside the workspace adds a separate branch for open files only, with no check boxes. Send skips those outside tasks, while Copy includes them with absolute paths.
 
 ## Requirements
 
