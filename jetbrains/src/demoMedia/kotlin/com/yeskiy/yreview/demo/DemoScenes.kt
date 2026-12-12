@@ -252,6 +252,7 @@ class DemoScenes {
             Recorder.still("send")
         }
         hotKey(KeyEvent.VK_ESCAPE)
+        invokeAction("ClearAllNotifications", now = false)
         invokeAction("HideAllWindows", now = false)
         pause(800)
     }
