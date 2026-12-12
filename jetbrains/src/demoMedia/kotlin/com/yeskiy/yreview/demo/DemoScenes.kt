@@ -63,6 +63,8 @@ interface ActionRef
 
 @Remote("com.intellij.openapi.actionSystem.ActionManager")
 interface Actions {
+    fun getInstance(): Actions
+
     fun getAction(id: String): ActionRef?
 }
 
@@ -145,10 +147,13 @@ class DemoScenes {
         withContext(OnDispatcher.EDT) {
             service<HintSettings>().setEnabledGlobally(false)
             service<VisionSettings>().setCodeVisionEnabled(false)
-            val actions = service<Actions>()
-            actions.getAction("TrialStateWidget")?.let { widget ->
-                actions.getAction("MainToolbarRight")?.let { cast(it, GroupRef::class).remove(widget, actions) }
-            }
+            // A static call answers a real reference, and only such a reference can travel as an argument.
+            runCatching {
+                val actions = utility(Actions::class).getInstance()
+                actions.getAction("TrialStateWidget")?.let { widget ->
+                    actions.getAction("MainToolbarRight")?.let { cast(it, GroupRef::class).remove(widget, actions) }
+                }
+            }.onFailure { System.err.println("The trial widget stays: $it") }
         }
         invokeAction("CloseAllEditors", now = false)
         invokeAction("HideAllWindows", now = false)
