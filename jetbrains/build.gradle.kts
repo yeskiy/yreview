@@ -174,6 +174,8 @@ dependencies {
     "demoMediaImplementation"("org.kodein.di:kodein-di-jvm:7.20.2")
     "demoMediaImplementation"("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.1")
     "demoMediaRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+    // The Starter reports each IDE run in TeamCity messages, and its own dependency set lacks this jar.
+    "demoMediaRuntimeOnly"("org.jetbrains.teamcity:serviceMessages:2024.07")
 }
 
 configurations.named("demoMediaRuntimeClasspath") {

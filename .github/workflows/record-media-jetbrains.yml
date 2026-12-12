@@ -102,6 +102,5 @@ jobs:
             media/final
             media/sheets
             jetbrains/build/reports/tests
-            jetbrains/out/ide-tests/tests/**/log/**
-            jetbrains/build/out/ide-tests/tests/**/log/**
+            out/ide-tests/tests/**/log/**
           if-no-files-found: warn
