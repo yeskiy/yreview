@@ -1,259 +1,126 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/yeskiy/yreview/main/vscode/images/icon.png" alt="The Yreview logo" width="128">
-</p>
-
 # Yreview
 
-Review the code that an AI agent wrote the same way you review a pull request. Select lines,
-write a comment, and go on to the next file. Then send the comments to Claude Code, Codex
-or another command line agent. When the agent reports a fix, Yreview marks the comment resolved.
+Review code on any line, diff, or Markdown preview in git notes, then send or copy tasks to your AI coding agent
 
-![Select lines, press Ctrl+Alt+G, write a comment, and save it. The thread shows on the lines.](https://raw.githubusercontent.com/yeskiy/yreview/main/docs/images/vscode/comment.gif)
+Yreview stores each comment as a git note inside your repository, with no server and no account. Comments stay local by default and push to your git remote only when you share them. The same notes work with the [Yreview plugin for IntelliJ IDEA](https://plugins.jetbrains.com/plugin/34134-yreview) on matching major and minor versions. One team can mix both editors.
+
+![Select lines, press Ctrl+Alt+G, write a comment, and save it](https://raw.githubusercontent.com/yeskiy/yreview/main/docs/images/vscode/comment.gif)
 
 ## How it works
 
-1. **Comment.** Select lines and press Ctrl+Alt+G (Cmd+Alt+G on macOS). Write what is wrong, in
-   Markdown, and save.
-2. **Send to the agent.** In a Yreview task view, check the tasks or click Check All. Then click
-   Send Review Tasks to the Agent. The agent gets each task with its file and its lines.
-3. **The agent fixes, Yreview resolves.** The agent changes the code and reports each task done.
-   Yreview then marks the comment resolved.
+1. **Comment in place** - Mark any line, range, diff side, or Markdown preview selection in Markdown
+2. **Hand tasks to an agent** - Send open tasks live to Claude Code or OpenCode, or copy them for other agents
+3. **Resolve on completion** - When the agent calls `review_resolve` or appends finished task IDs to `done.txt`, Yreview marks each comment resolved
 
-Yreview keeps each comment as a git note in your own repository. It needs no server and no
-account.
+![The task views opening a task and handing tasks to the agent](https://raw.githubusercontent.com/yeskiy/yreview/main/docs/images/vscode/tasks.gif)
 
-## Features
+## Agents and review tools
 
-- **Comments on any line.** Comment on one line or a range of lines, in a file or on either side
-  of a diff in the Source Control view.
-- **Comments that follow the code.** When lines above a comment change, the comment moves with
-  its lines. When the commented lines change, the thread shows as outdated with the original
-  text.
-- **Task views.** One activity bar container lists every open comment and TODO item of the
-  workspace, of the current file, and of your local changes.
-- **Nine agents, or your own command.** Claude Code, OpenCode, OpenAI Codex CLI, Antigravity
-  CLI, Gemini CLI, GitHub Copilot CLI, Cursor CLI, Aider, Amp, or a command that you type. The
-  agent runs in a terminal of VS Code.
-- **Markdown review.** Comment on a rendered Markdown file in the review preview, for example a
-  plan that an agent wrote.
-- **Local or shared.** A local comment stays on your machine. A shared comment goes to your git
-  remote, so your team sees it.
+Send reaches a live session only for Claude Code (through the channel) and OpenCode (through its own loopback port). Every other agent uses Copy, which puts a prompt on your clipboard and writes `AGENT.md` and `tasks.json` into `<git dir>/y-review/<window>/`. The agent runs inside a VS Code terminal in the panel or editor.
 
-![The task views in the activity bar. A task opens, then the tasks go to the agent.](https://raw.githubusercontent.com/yeskiy/yreview/main/docs/images/vscode/tasks.gif)
+| Agent                                    | Send to a live session | How the review tools reach it              |
+| ---------------------------------------- | ---------------------- | ------------------------------------------ |
+| Claude Code (`claude`)                   | Yes, channel           | Flag `--mcp-config`                        |
+| OpenCode (`opencode`)                    | Yes, local HTTP port   | Variable `OPENCODE_CONFIG`                 |
+| OpenAI Codex CLI (`codex`)               | No, Copy only          | Config keys on the command line            |
+| Antigravity CLI (`agy`)                  | No, Copy only          | `agy mcp add`, after you press Add         |
+| Gemini CLI (`gemini`)                    | No, Copy only          | Variable `GEMINI_CLI_SYSTEM_DEFAULTS_PATH` |
+| GitHub Copilot CLI (`copilot`)           | No, Copy only          | Flag `--additional-mcp-config @<file>`     |
+| Cursor CLI (`cursor-agent` or `agent`)   | No, Copy only          | `.cursor/mcp.json`, after you press Add    |
+| Aider (`aider`), Amp (`amp`)             | No, Copy only          | None                                       |
+| Another agent (custom command), No agent | No, Copy only          | None                                       |
 
-![A comment in the review preview of a Markdown file](https://raw.githubusercontent.com/yeskiy/yreview/main/docs/images/vscode/preview.gif)
+For Claude Code, Yreview passes `--mcp-config <file>` and `--dangerously-load-development-channels server:y-review`. Without that second flag, comments never arrive in the open turn. No automated CI check covers the end-to-end Claude Code send-and-resolve loop yet.
 
-| A comment thread                                                                                                      | A comment in a diff                                                                                                 |
-| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| ![A comment thread on two lines](https://raw.githubusercontent.com/yeskiy/yreview/main/docs/images/vscode/thread.png) | ![A comment on a side of a diff](https://raw.githubusercontent.com/yeskiy/yreview/main/docs/images/vscode/diff.png) |
+The channel server exposes `review_resolve` plus four review tools: `review_list_comments`, `review_resolve_comment`, `review_add_comment`, and `review_open_comment`. `review_add_comment` lets an agent leave a finding for a person to read. `review_open_comment` opens the file at that line, or opens a diff for an older commit.
 
-The same comments show in the [Yreview plugin for IntelliJ IDEA](https://plugins.jetbrains.com/plugin/34134-yreview),
-so one team can use VS Code and IntelliJ IDEA together.
+VS Code chat receives the four review tools as language model tools. Cursor receives them as a registered MCP server. The bridge listens on `127.0.0.1` on an OS-chosen port with a fresh bearer secret per run. If you switch `yreview.channel` off, Yreview opens no port and starts no server. Send then writes the handoff files and copies the prompt.
 
 ## Write a comment
 
-1. Select one or more lines, or put the caret on a line.
-2. Press Ctrl+Alt+G (Cmd+Alt+G on macOS), or use Add Review Comment in the editor context menu.
-3. Write the comment. Markdown works.
-4. Click Save Local or Save Shared, or press Ctrl+Enter (Cmd+Enter on macOS).
+1. Select one or more lines in an editor
+2. Press `Ctrl+Alt+G` (`Cmd+Alt+G` on macOS), or pick Add Review Comment from the editor context menu
+3. Write the comment in Markdown
+4. Click Save Local, click Save Shared, or press `Ctrl+Enter` (`Cmd+Enter` on macOS)
 
-To close a new comment box, click Discard or press Escape. Escape asks first when the box has
-text.
+Press Escape or click Discard to close a new comment box. Turn on `yreview.intellijKey` to also bind `Ctrl+Shift+G` to Add Review Comment.
 
-Click Resolve on a comment to close it. Click Delete to remove it from the notes.
+![A comment on two lines](https://raw.githubusercontent.com/yeskiy/yreview/main/docs/images/vscode/thread.png)
 
-A comment box cannot get the focus on a line that already shows a comment thread. On such a
-line, Add Review Comment opens a draft editor beside the file. Write the comment in the draft,
-then click Save Local or Save Shared in the title bar, or press Ctrl+Enter. When you close a
-draft tab that has text, VS Code asks you to save it. Save writes the comment with the first
-button of the comment box (setting `yreview.newComments`). Don't Save discards it.
+Both sides of a diff take comments. A comment on the left side goes to that revision's note, and a comment on the working tree side goes to HEAD. Diff views of other extensions take no comments.
 
-### Ctrl+Enter and keymap extensions
+![A comment on one side of a diff](https://raw.githubusercontent.com/yeskiy/yreview/main/docs/images/vscode/diff.png)
 
-A keymap extension can bind Ctrl+Enter to another command in each text editor. For example, the
-IntelliJ IDEA Keybindings extension binds it to Go to Declaration. A user key binding wins over
-that binding. When Yreview finds such a binding, it offers to add this line to your
-`keybindings.json`. Click Add to let Yreview add the line. On macOS, the line uses `cmd+enter`.
+Comments from earlier commits follow their lines. When commented lines change, the comment shows as outdated with its original text. A comment on a removed file appears in the task views as "file removed".
 
-```json
-{
-  "key": "ctrl+enter",
-  "command": "editor.action.submitComment",
-  "when": "commentEditorFocused && commentController == yreview"
-}
-```
+Text under two or more open comments turns amber with a count, or shows an outline in high contrast themes. Adjust comment colors through `workbench.colorCustomizations`. The comment box opens on the first line of the commented text, so the VS Code Comments view shows only that line for each comment.
 
-### Diffs
-
-Open a change in the Source Control view. Both sides of the diff take comments. A comment on the
-left side goes to the note of the revision of that side. A comment on the working tree side goes
-to the note of HEAD. The thread label shows the revision, for example `Lines 2-2 @4f2c8b1`. Diff
-views of other extensions, for example GitLens, take no comments.
-
-### Colors and outdated comments
-
-Text under one open comment gets the color `yreview.commentRangeBackground`. Text under two or
-more open comments gets the amber color `yreview.commentOverlapBackground`, and a small number
-after its last line shows how many comments cover it. The high contrast themes show an outline in
-the color `yreview.commentOverlapBorder`. You can change each color in the setting
-`workbench.colorCustomizations`.
-
-The comment box opens on the first line of the commented text. For this reason, the VS Code
-Comments view shows only the first line of each comment.
-
-Yreview shows the open comments of every commit, not only those of HEAD. When the commented lines
-change, the thread label starts with `Outdated`, and the lines get the color
-`yreview.commentOutdatedBackground`. When the file is removed, the comment shows only in the task
-views, with the words `file removed`. Click that row to open the file as it was at the commit of
-the comment.
+Files outside any git repository still take comments in the nearest `.y-review` folder. Folder stores have no remote, so Yreview keeps them local and hides Save Shared there. When a git repository with a commit starts to cover that folder, Yreview moves the records into git notes. Do not open one folder outside git in two editors at once, because parallel writes can get lost.
 
 ## The review preview
 
-Run **Yreview: Open Review Preview to the Side**, or click its button in the title bar of a
-Markdown file. The review preview renders the file with the engine and the styles of the built-in
-Markdown preview. It also loads the preview scripts of your Markdown extensions, for example
-Mermaid. It follows your edits before a save, and it scrolls with the source editor.
-Double-click a block to show its source line.
+Run `Yreview: Open Review Preview to the Side` to render a Markdown file with the built-in preview engine, styles, and extension preview scripts. Select text in the preview and press `Ctrl+Alt+G` to comment on its source lines. The preview marks each commented block with a count.
 
-Select text in the review preview, then press Ctrl+Alt+G (Cmd+Alt+G on macOS), or right-click and
-select Add Review Comment. The comment box opens below the selection, on the source lines of the
-selected text. The review preview marks each block that an open comment covers. Click the count
-at the right of a block to read its comments, to resolve or delete one, or to show it in the
-source.
+![A comment in the review preview of a Markdown file](https://raw.githubusercontent.com/yeskiy/yreview/main/docs/images/vscode/preview.gif)
 
 ![The review preview with a marked block and its comments](https://raw.githubusercontent.com/yeskiy/yreview/main/docs/images/vscode/preview.png)
 
-The built-in Markdown preview also marks the commented blocks. Right-click a selection or a block
-and select Add Review Comment. Its title bar button and Ctrl+Alt+G use the selection of the
-source, because VS Code gives a key no data from the built-in preview. In the built-in preview,
-the comment box opens in the source file.
-
-VS Code 1.146 and later also has a rich Markdown editor. To open it, select Reopen Editor With,
-then Markdown Editor. Its title bar button and Ctrl+Alt+G open the box in the source on the
-selection of the rich editor. To read that selection, the tab shows the text editor for a moment.
+The built-in Markdown preview also marks commented blocks and adds Add Review Comment to its context menu. The rich Markdown editor in VS Code 1.146 and later also takes comments.
 
 ## The task views
 
-Click the Yreview icon in the activity bar. It holds three views of the open review comments and
-TODO items:
+Open the Yreview container in the activity bar to see open review comments and TODO items across three views
 
-| View          | Content                                                 |
-| ------------- | ------------------------------------------------------- |
-| Project       | Every task of the workspace. The badge counts its rows. |
-| Current File  | The tasks of the file in the editor                     |
-| Local Changes | The tasks of the files that `git status` names          |
+| View          | Content                                                           |
+| ------------- | ----------------------------------------------------------------- |
+| Project       | Open comments and TODO items of the workspace                     |
+| Current File  | Open comments and TODO items of the current file                  |
+| Local Changes | Open comments and TODO items of the files that `git status` names |
 
-Click a row to open the file at the task. A click on a comment row also expands its thread. In a
-task view, run Filter and type a glob, such as `src/**/*.ts`, to show the tasks of some files
-only.
-
-A tab of a file outside the workspace adds one more branch, for the repository or the
-`.y-review` folder of that file. The branch shows only the tasks of the open files. Its tasks
-have no check box and do not go to the agent, because the agent works in the workspace folder.
+Each view provides Filter (glob), Group By, Show and Hide Resolved Comments, Previous and Next Task, Check All, Clear Checks, Resolve, and Delete. Run `Yreview: Send Review Tasks to the Agent` or `Yreview: Copy Review Tasks` to hand tasks to an agent.
 
 ![The three task views in the activity bar](https://raw.githubusercontent.com/yeskiy/yreview/main/docs/images/vscode/task-views.png)
 
-Yreview finds a TODO item with `git grep` and the patterns of `yreview.todoPatterns`. It reads the
-text of the files, so a TODO inside a string also shows. Yreview runs each pattern on each line
-with no time limit, so a slow pattern makes the scan slow.
+Yreview finds TODO items using `git grep` and the patterns in `yreview.todoPatterns`. A slow pattern makes the scan slow. An open tab outside the workspace adds a separate branch for open files only, with no check boxes. Send skips those outside tasks, while Copy includes them with absolute paths.
 
 ## Requirements
 
-| Item      | Requirement                                                                                                                     |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| VS Code   | 1.101 or later                                                                                                                  |
-| git       | 2.24 or later, on the PATH or in the user setting `git.path`. With an older git, the comment commands stay off.                 |
-| Folder    | A git repository, a folder outside git, or no folder. Outside git, Yreview keeps local comments only, in a `.y-review/` folder. |
-| Workspace | Trusted. Yreview runs git, and git reads the repository configuration.                                                          |
-| File      | A saved local file. In a git repository, the repository needs at least one commit.                                              |
-| Home      | A file directly in your home folder gets no comment. Move the file into a folder first.                                         |
+| Item        | Requirement                                                                    |
+| ----------- | ------------------------------------------------------------------------------ |
+| VS Code     | 1.101 or later                                                                 |
+| Git         | 2.24 or later                                                                  |
+| Workspace   | Trusted workspace. Virtual workspaces are not supported                        |
+| Folder      | Git repository or local folder (`.y-review` stores outside git are local only) |
+| Home folder | Files directly in your home folder get no comment                              |
 
-The extension is also on [Open VSX](https://open-vsx.org/extension/yeskiy/yreview).
+Install from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=yeskiy.yreview) or [Open VSX](https://open-vsx.org/extension/yeskiy/yreview). In a remote window, Yreview runs on the workspace host. Git, the bridge, the agent terminal, and `~/.y-review/` all live on that remote host. Yreview declares Agents window support (`capabilities.agentsWindow.supported: true`) for VS Code 1.144 and later, though no CI run checks that window yet.
 
-CI tests Yreview in VS Code on Windows, in Remote-SSH, WSL and Dev Containers windows, and in
-VSCodium and Windsurf. In Cursor 3.30, Yreview installs and activates, and 6 of the 11 checks
-pass. CI cannot run the other 5, because a new Cursor profile opens a sign-in screen. The
-[check table](https://github.com/yeskiy/yreview/blob/main/CONTRIBUTING.md#for-maintainers-the-remote-check-of-the-vs-code-extension)
-gives each check and each editor version.
-
-In a remote window, Yreview runs on the remote host. git, the review bridge, the agent terminal
-and the files under `~/.y-review/` are then on the remote host. The issue form opens in the
-browser of your local machine. The Markdown preview loads the Yreview marks and the line script
-only when the built-in Markdown extension runs on the same host as Yreview.
+CI checks 1-3 and 6-14 pass on Local Windows, WSL, and Dev Containers (VS Code 1.146.0), plus Windsurf and VSCodium on Linux and Windows. Remote-SSH matches those checks, except check 11 failed in 4 of the first 12 CI runs. On Cursor 3.30.14 (Linux and Windows), 7 checks passed (2, 3, 8, 11, 12, 13, 14). Checks 1, 6, 7, 9, and 10 are not automated in Cursor due to a sign-in screen and a file picker. In the 2026-12-12 run, Cursor 3.34.14 on Windows did not finish its install. Cursor on Windows is not checked in the current run. Checks 4 and 5 and Codespaces are not checked yet. See the [compatibility table](https://github.com/yeskiy/yreview/blob/main/CONTRIBUTING.md#for-maintainers-the-remote-check-of-the-vs-code-extension).
 
 ## Settings
 
-Run Yreview: Open Settings to see every setting. Run Yreview: Choose Agent to see the agents of
-this machine and what each one supports.
+Run `Yreview: Open Settings` to inspect every setting. Run `Yreview: Choose Agent` to see which agents are on your machine and whether Send works for each one.
 
-| Setting                    | Default                     | Effect                                                         |
-| -------------------------- | --------------------------- | -------------------------------------------------------------- |
-| `yreview.newComments`      | `local`                     | The button that the comment box shows first                    |
-| `yreview.remote`           | `origin`                    | The remote that gets the shared comments                       |
-| `yreview.writeRefspec`     | `true`                      | After a share, ask before Yreview adds the notes fetch refspec |
-| `yreview.editorMarks`      | `true`                      | Show the threads open and color the commented lines            |
-| `yreview.channel`          | `true`                      | Open the review bridge, so an agent session gets tasks live    |
-| `yreview.intellijKey`      | `false`                     | Also bind Ctrl+Shift+G, the IntelliJ key                       |
-| `yreview.todoPatterns`     | `\btodo\b.*`, `\bfixme\b.*` | The TODO patterns of the task views                            |
-| `yreview.todoFilters`      | none                        | Named sets of TODO patterns for the Filter button              |
-| `yreview.agent`            | none                        | The command line agent of the review sessions                  |
-| `yreview.agentCommands`    | none                        | The command of each agent, by agent id                         |
-| `yreview.autoStartSession` | `true`                      | Start a session when the Yreview Session panel opens           |
-| `yreview.sessionLocation`  | `panel`                     | Where the terminal of a new session opens: `panel` or `editor` |
+| Setting                    | Default                     | Effect                                                                 |
+| -------------------------- | --------------------------- | ---------------------------------------------------------------------- |
+| `yreview.newComments`      | `local`                     | The save button that the comment box shows first (`local` or `shared`) |
+| `yreview.remote`           | `origin`                    | Git remote that receives shared comments                               |
+| `yreview.writeRefspec`     | `true`                      | Ask after the first share before adding the notes fetch refspec        |
+| `yreview.editorMarks`      | `true`                      | Show comment marks in the editor                                       |
+| `yreview.channel`          | `true`                      | Run the loopback bridge for live Send and review tools                 |
+| `yreview.intellijKey`      | `false`                     | Also bind `Ctrl+Shift+G` to Add Review Comment                         |
+| `yreview.todoPatterns`     | `\btodo\b.*`, `\bfixme\b.*` | Patterns for `git grep` TODO scanning in the task views                |
+| `yreview.todoFilters`      | none                        | Named TODO pattern sets for filtering task views                       |
+| `yreview.agent`            | none                        | Command line agent for review sessions                                 |
+| `yreview.agentCommands`    | none                        | Custom command per agent ID                                            |
+| `yreview.autoStartSession` | `true`                      | Start a session when the session panel opens                           |
+| `yreview.sessionLocation`  | `panel`                     | Place the session terminal in `panel` or `editor`                      |
 
-To make the session panel larger, use the Maximize Panel Size command of VS Code.
+## Storage and privacy
 
-## What Yreview writes
+Local comments write to `refs/notes/y-review/local`, and Yreview never pushes that ref. Shared comments write to `refs/notes/devtools/discuss` and push to the git remote you choose. After the first share, Yreview asks before adding `refs/notes/devtools/*:refs/notes/devtools/*` to your fetch refspec.
 
-| Place                                                 | When                                                                                                                             |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `refs/notes/y-review/local`                           | You save a local comment                                                                                                         |
-| `refs/notes/devtools/discuss`, and a push of that ref | You save a shared comment                                                                                                        |
-| `remote.<name>.fetch` in `.git/config`                | You click Add in the question after a share                                                                                      |
-| `.y-review/notes/` in the workspace folder            | You save a comment on a file outside every git repository                                                                        |
-| `.y-review/notes/` in the folder of the file          | You save a comment on a file outside every git repository and every workspace folder                                             |
-| `<git dir>/y-review/migrated-<time>`                  | A repository with a commit now holds that folder. Yreview copies the comments into the git notes, then moves the old folder here |
+Each record is one JSON line, and resolving appends a second record so history stays intact. Plain `git` reads every note without the extension installed. Yreview sends no telemetry and needs no server or account.
 
-Yreview changes no file of your working tree, except the folder `.y-review/`. It creates that
-folder in a workspace folder outside git, and in the folder of a file that you comment on outside
-every repository and workspace.
-
-Yreview finds the comments of a file outside git the way git finds a repository. It walks up
-from the folder of the file and uses the nearest `.y-review/notes/` folder. The walk stops at the
-workspace folder, below your home folder, or at the root of the drive. When a repository with a
-commit covers such a folder, Yreview moves the comments into the git notes. A comment from a
-folder below the repository root then gets a new path and a new identifier.
-
-Do not open one folder outside git in two editors at the same time, for example two VS Code
-windows, or VS Code and IntelliJ IDEA. Each editor locks the comment file only inside its own
-process, so one of two parallel writes can get lost.
-
-## Privacy
-
-Yreview sends no telemetry. It sends data only with the git push of a shared comment, to the
-remote that you chose. The log (Yreview: Show Log) removes your folders, remote addresses, mail
-addresses and secret values from each line.
-
-The diagnostic report and the issue form remove every path of your machine before you see them.
-They also remove every remote address, every mail address and every token.
-
-## Report a problem
-
-Run Yreview: Copy Diagnostic Report and paste the text into an
-[issue](https://github.com/yeskiy/yreview/issues). The report holds versions, switches, counts,
-states and the last 50 records of this window. It holds no comment text, no author, no path of
-your machine, no remote address and no token. Read it before you paste it.
-
-When a command fails, the error message has a Report button. The button opens a new issue form
-in your browser with the error and the versions. Nothing goes anywhere until you press Submit.
-
-Run Yreview: Show Log to see the log of the extension. To attach the log files of VS Code, run
-Developer: Export Logs, or run Developer: Open Logs Folder and copy the files.
-
-A crash of the extension host itself makes no report. VS Code starts the host again and shows
-its own message.
-
-## Read the notes yourself
-
-    git notes --ref refs/notes/y-review/local show <commit>
-    git notes --ref refs/notes/devtools/discuss show <commit>
+- Source code and issues: [github.com/yeskiy/yreview](https://github.com/yeskiy/yreview)
+- License: Apache License 2.0
