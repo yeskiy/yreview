@@ -12,7 +12,6 @@ import com.intellij.driver.sdk.ui.components.common.codeEditorForFile
 import com.intellij.driver.sdk.ui.components.common.gutter
 import com.intellij.driver.sdk.ui.components.common.ideFrame
 import com.intellij.driver.sdk.ui.components.common.jcef
-import com.intellij.driver.sdk.ui.components.elements.balloon
 import com.intellij.driver.sdk.ui.components.elements.button
 import com.intellij.driver.sdk.ui.components.elements.contentTabLabel
 import com.intellij.driver.sdk.ui.components.elements.popupMenu
@@ -43,8 +42,8 @@ private const val ORDERS = "src/orders.ts"
 private const val RELEASE = "docs/release-process.md"
 private const val TOOL_WINDOW = "Yreview"
 
-// The driver cannot read the row renderer of the task tree. Row 0 is src/orders.ts, row 1 the reply.
-private const val FIRST_COMMENT_ROW = 2
+// The driver cannot read the row renderer of the task tree. Row 0 is src/orders.ts, row 1 the first comment.
+private const val FIRST_COMMENT_ROW = 1
 private const val FIRST = "An empty list gives NaN here, because the average divides by zero. Return 0 when there is no order."
 private const val REPLY = "Agreed. Also add a test for an empty list, so that this cannot come back."
 private const val PREVIEW_NOTE = "Name the owner of the load test, so that a release never waits on it."
@@ -176,7 +175,7 @@ class DemoScenes {
 
     private fun Driver.commentScene() {
         DemoRepo.author(project, "Alex Morgan", "alex.morgan@example.com")
-        showFromLine(22)
+        showFromLine(25)
         Recorder.clip("comment") {
             selectAverage()
             pause(700)
@@ -246,8 +245,8 @@ class DemoScenes {
             ui.popupMenu().waitFound(10.seconds)
             pause(1200)
             ui.popupMenu().selectContains("Send Selected")
-            ui.balloon().waitFound(30.seconds)
-            pause(2500)
+            // Copy and Send each show a balloon, so a wait for one balloon finds two and retries.
+            pause(3000)
             Recorder.still("send")
         }
         hotKey(KeyEvent.VK_ESCAPE)
