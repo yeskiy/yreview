@@ -36,7 +36,10 @@
       "supported": false,
       "description": "Yreview runs git, and git reads the repository configuration, which can name programs."
     },
-    "virtualWorkspaces": false
+    "virtualWorkspaces": false,
+    "agentsWindow": {
+      "supported": true
+    }
   },
   "main": "./dist/extension.js",
   "activationEvents": [
