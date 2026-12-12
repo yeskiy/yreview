@@ -1,6 +1,9 @@
 package com.yeskiy.yreview.demo
 
 import com.intellij.driver.client.Driver
+import com.intellij.driver.client.Remote
+import com.intellij.driver.client.service
+import com.intellij.driver.model.OnDispatcher
 import com.intellij.driver.sdk.invokeAction
 import com.intellij.driver.sdk.openFile
 import com.intellij.driver.sdk.ui.components.UiComponent.Companion.waitFound
@@ -9,10 +12,10 @@ import com.intellij.driver.sdk.ui.components.common.codeEditorForFile
 import com.intellij.driver.sdk.ui.components.common.gutter
 import com.intellij.driver.sdk.ui.components.common.ideFrame
 import com.intellij.driver.sdk.ui.components.common.jcef
-import com.intellij.driver.sdk.ui.components.elements.actionButton
 import com.intellij.driver.sdk.ui.components.elements.balloon
 import com.intellij.driver.sdk.ui.components.elements.button
 import com.intellij.driver.sdk.ui.components.elements.contentTabLabel
+import com.intellij.driver.sdk.ui.components.elements.popupMenu
 import com.intellij.driver.sdk.ui.components.elements.tree
 import com.intellij.driver.sdk.ui.ui
 import com.intellij.driver.sdk.waitForIndicators
@@ -39,19 +42,54 @@ import kotlin.time.Duration.Companion.seconds
 private const val ORDERS = "src/orders.ts"
 private const val RELEASE = "docs/release-process.md"
 private const val TOOL_WINDOW = "Yreview"
-private const val GUTTER_NAME = "Review comment"
-private const val FIRST = "Guard against an empty list. The average divides by orders.length, so no orders give NaN."
-private const val REPLY = "Agreed. Return a zero summary for an empty list, and add a test for it."
+private const val FIRST = "An empty list gives NaN here, because the average divides by zero. Return 0 when there is no order."
+private const val REPLY = "Agreed. Also add a test for an empty list, so that this cannot come back."
 private const val PREVIEW_NOTE = "Name the owner of the load test, so that a release never waits on it."
+
+// --- Remote IDE classes ---
+
+@Remote("com.intellij.codeInsight.hints.InlayHintsSettings")
+interface HintSettings {
+    fun setEnabledGlobally(enabled: Boolean)
+}
+
+@Remote("com.intellij.codeInsight.codeVision.settings.CodeVisionSettings")
+interface VisionSettings {
+    fun setCodeVisionEnabled(enabled: Boolean)
+}
+
+@Remote("com.intellij.openapi.actionSystem.AnAction")
+interface ActionRef
+
+@Remote("com.intellij.openapi.actionSystem.ActionManager")
+interface Actions {
+    fun getAction(id: String): ActionRef?
+}
+
+@Remote("com.intellij.openapi.actionSystem.DefaultActionGroup")
+interface GroupRef {
+    fun remove(action: ActionRef, manager: Actions)
+}
+
+@Remote("com.intellij.openapi.editor.Editor")
+interface EditorRef {
+    fun getScrollingModel(): ScrollRef
+
+    fun logicalLineToY(line: Int): Int
+}
+
+@Remote("com.intellij.openapi.editor.ScrollingModel")
+interface ScrollRef {
+    fun scrollVertically(y: Int)
+}
 
 /** Starts one IDE with the plugin and records the five demo scenes in order. */
 class DemoScenes {
-    private val repo: Path = DemoRepo.write(Path(System.getProperty("demo.repo")))
-
-    private fun context(): IDETestContext =
+    private val context: IDETestContext =
         Starter.newContext(
             "yreview-demo",
-            TestCase(IdeInfo.IdeaUltimate, ReusableLocalProjectInfo(repo)).useRelease(System.getProperty("ide.version")),
+            TestCase(IdeInfo.IdeaUltimate, ReusableLocalProjectInfo(DemoRepo.write(Path(System.getProperty("demo.repo")))))
+                .useRelease(System.getProperty("ide.version")),
         )
             .apply { PluginConfigurator(this).installPluginFromPath(Path(System.getProperty("path.to.build.plugin"))) }
             .prepareProjectCleanImport()
@@ -73,13 +111,14 @@ class DemoScenes {
                 )
             }
 
+    // The IDE opens a copy of the demo repository, so the git identity changes there.
+    private val project: Path get() = context.resolvedProjectHome
+
     @Test
     fun record() {
-        context().runIdeWithDriver().useDriverAndCloseIde {
+        context.runIdeWithDriver().useDriverAndCloseIde {
             waitForIndicators(5.minutes)
-            openFile(ORDERS)
-            pause(1500)
-            Recorder.still("start-editor")
+            tidy()
             val failed = listOf(
                 "comment" to { commentScene() },
                 "thread" to { threadScene() },
@@ -101,12 +140,29 @@ class DemoScenes {
             name
         }
 
+    /** Hides what a user of a licensed IDE does not see, and opens the first file alone. */
+    private fun Driver.tidy() {
+        withContext(OnDispatcher.EDT) {
+            service<HintSettings>().setEnabledGlobally(false)
+            service<VisionSettings>().setCodeVisionEnabled(false)
+            val actions = service<Actions>()
+            actions.getAction("TrialStateWidget")?.let { widget ->
+                actions.getAction("MainToolbarRight")?.let { cast(it, GroupRef::class).remove(widget, actions) }
+            }
+        }
+        invokeAction("CloseAllEditors", now = false)
+        invokeAction("HideAllWindows", now = false)
+        openFile(ORDERS)
+        pause(2000)
+    }
+
     // --- Scenes ---
 
     private fun Driver.commentScene() {
-        DemoRepo.author(repo, "Alex Morgan", "alex.morgan@example.com")
+        DemoRepo.author(project, "Alex Morgan", "alex.morgan@example.com")
+        showFromLine(22)
         Recorder.clip("comment") {
-            selectSummary()
+            selectAverage()
             pause(700)
             hotKey(KeyEvent.VK_CONTROL, KeyEvent.VK_SHIFT, KeyEvent.VK_G)
             ui.button("Save").waitFound(20.seconds)
@@ -115,42 +171,41 @@ class DemoScenes {
             pause(800)
             Recorder.still("comment-box")
             ui.button("Save").click()
-            commentIcon("empty list")
-            pause(1200)
+            commentIcon("divides by zero")
+            pause(1500)
         }
     }
 
     private fun Driver.threadScene() {
-        DemoRepo.author(repo, "Sam Lee", "sam.lee@example.com")
+        DemoRepo.author(project, "Sam Lee", "sam.lee@example.com")
         Recorder.clip("thread") {
-            selectSummary()
+            selectAverage()
             pause(500)
             hotKey(KeyEvent.VK_CONTROL, KeyEvent.VK_SHIFT, KeyEvent.VK_G)
             ui.button("Save").waitFound(20.seconds)
             type(REPLY)
             pause(600)
             ui.button("Save").click()
-            pause(1000)
-            ui.codeEditorForFile("orders.ts").click(Point(400, 40))
-            commentIcon("zero summary").click()
+            commentIcon("cannot come back").click()
             ui.button("Resolve").waitFound(20.seconds)
             pause(1500)
             Recorder.still("thread")
-            pause(800)
+            pause(1000)
         }
         ui.button("Close").click()
+        pause(500)
     }
 
     private fun Driver.toolWindowScene() {
         Recorder.clip("tool-window") {
-            ui.ideFrame { stripe(TOOL_WINDOW) }
+            ui.ideFrame { leftToolWindowToolbar.stripeButton(TOOL_WINDOW).click() }
             ui.contentTabLabel("Project").waitFound(30.seconds)
             pause(1500)
             ui.contentTabLabel("Current File").click()
             pause(1500)
             ui.contentTabLabel("Project").click()
             pause(1200)
-            taskTree().clickRow { it.contains("Guard against") }
+            taskTree().clickRow { it.contains("empty list") }
             pause(2000)
             Recorder.still("tool-window")
         }
@@ -158,23 +213,24 @@ class DemoScenes {
 
     private fun Driver.sendScene() {
         Recorder.clip("send") {
-            toolbarButton("Check All").click()
+            val tree = taskTree()
+            tree.clickRow { it.contains("empty list") }
+            ui.keyboard { hotKey(KeyEvent.VK_CONTROL, KeyEvent.VK_A) }
+            pause(800)
+            tree.rightClickRow { it.contains("empty list") }
+            ui.popupMenu().waitFound(10.seconds)
+            pause(1200)
+            ui.popupMenu().selectContains("Copy Selected")
             pause(1000)
-            toolbarButton("Copy").let { copy ->
-                copy.moveMouse()
-                pause(1500)
-                copy.click()
-            }
-            pause(1000)
-            toolbarButton("Send").let { send ->
-                send.moveMouse()
-                pause(1200)
-                send.click()
-            }
+            tree.rightClickRow { it.contains("empty list") }
+            ui.popupMenu().waitFound(10.seconds)
+            pause(1200)
+            ui.popupMenu().selectContains("Send Selected")
             ui.balloon().waitFound(30.seconds)
             pause(2500)
             Recorder.still("send")
         }
+        hotKey(KeyEvent.VK_ESCAPE)
         invokeAction("HideAllWindows", now = false)
         pause(800)
     }
@@ -208,12 +264,21 @@ class DemoScenes {
 
     // --- Helpers ---
 
-    private fun Driver.selectSummary() {
-        val editor = ui.codeEditorForFile("orders.ts")
+    private fun Driver.ordersEditor() = ui.codeEditorForFile("orders.ts")
+
+    /** Scrolls the editor so that [line] is the first line, and the box under the selection stays in view. */
+    private fun Driver.showFromLine(line: Int) {
+        val editor = cast(ordersEditor().editor, EditorRef::class)
+        withContext(OnDispatcher.EDT) { editor.getScrollingModel().scrollVertically(editor.logicalLineToY(line - 1)) }
+        pause(500)
+    }
+
+    private fun Driver.selectAverage() {
+        val editor = ordersEditor()
         val text = editor.text
-        val start = text.indexOf("export function summarizeOrders")
-        editor.click(Point(400, 40))
-        editor.setSelection(start, text.indexOf("\n}\n", start) + 2)
+        val start = text.indexOf("    average: total / orders.length,")
+        editor.click(Point(500, 20))
+        editor.setSelection(start + 4, text.indexOf('\n', start))
     }
 
     private fun Driver.commentIcon(word: String) =
@@ -223,11 +288,6 @@ class DemoScenes {
 
     private fun Driver.taskTree() =
         ui.tree("//div[@class='ReviewTreePanel']//div[contains(@classhierarchy, 'com.intellij.ui.treeStructure.Tree ')]")
-
-    private fun Driver.toolbarButton(word: String) =
-        ui.actionButton { and(byClass("ActionButton"), contains(byAccessibleName(word))) }.waitFound(20.seconds)
-
-    private fun IdeaFrameUI.stripe(name: String) = leftToolWindowToolbar.stripeButton(name).click()
 
     private fun Driver.hotKey(vararg keys: Int) = ui.keyboard { hotKey(*keys) }
 

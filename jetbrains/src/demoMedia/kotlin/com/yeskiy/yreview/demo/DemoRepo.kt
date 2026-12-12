@@ -174,6 +174,8 @@ object DemoRepo {
         commit("feat: retry failed calls to the payment API", mapOf("src/retry.ts" to RETRY), "2026-11-05T14:40:00Z")
         commit("docs: describe the release process", mapOf("docs/release-process.md" to RELEASE), "2026-11-09T09:05:00Z")
         put("src/retry.ts", RETRY_CHANGED)
+        // The IDE writes .idea into the project, and git must not offer to add it.
+        repo.resolve(".git/info").createDirectories().resolve("exclude").writeText(".idea/\n")
         check(Files.exists(repo.resolve(".git")))
         return repo
     }

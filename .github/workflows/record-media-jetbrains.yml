@@ -57,9 +57,13 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends xvfb fluxbox ffmpeg fonts-jetbrains-mono fonts-ubuntu
 
       # The Starter uses this display because DISPLAY is set. Popups and focus need a window manager.
+      # The window manager shows no taskbar, and it gives the project window the full screen with no frame.
       - name: Start the virtual display and the window manager
         working-directory: .
         run: |
+          mkdir -p ~/.fluxbox
+          printf 'session.screen0.toolbar.visible: false\n' > ~/.fluxbox/init
+          printf '[app] (title=orders-service.*)\n  [Deco] {NONE}\n  [Maximized] {yes}\n[end]\n' > ~/.fluxbox/apps
           Xvfb "$DISPLAY" -screen 0 "${DEMO_WIDTH}x${DEMO_HEIGHT}x24" -nolisten tcp &
           for _ in $(seq 50); do [ -e /tmp/.X11-unix/X99 ] && break; sleep 0.2; done
           fluxbox > /dev/null 2>&1 &
