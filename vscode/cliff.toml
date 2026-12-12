@@ -35,6 +35,8 @@ commit_parsers = [
   { message = "^perf", group = "Changed" },
   { message = "^refactor", group = "Changed" },
   { message = "^revert", group = "Changed" },
+  # The description and the README reach the store page, so a change to them is a change a user reads.
+  { message = '^docs\(marketplace\)', group = "Changed" },
   { message = "^docs", skip = true },
   { message = "^style", skip = true },
   { message = "^test", skip = true },
