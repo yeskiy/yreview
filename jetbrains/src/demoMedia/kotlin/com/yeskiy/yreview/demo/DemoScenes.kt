@@ -193,6 +193,7 @@ class DemoScenes {
 
     private fun Driver.threadScene() {
         DemoRepo.author(project, "Sam Lee", "sam.lee@example.com")
+        showFromLine(28)
         Recorder.clip("thread") {
             selectAverage()
             pause(500)
