@@ -147,6 +147,12 @@ const openBox = (lines: LineRange, shared: boolean, text = ''): void => {
 
 const markedLeaves = (): TextBlock<HTMLElement>[] => leavesOf(blocksOf(content), contains)
 
+/** A table part takes only rows or cells, so its badge goes into its first cell. */
+const badgeHostOf = (node: HTMLElement): HTMLElement =>
+  ['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR'].includes(node.tagName)
+    ? (node.querySelector<HTMLElement>('td, th') ?? node)
+    : node
+
 const touches = (block: TextBlock<HTMLElement>, mark: PreviewMark): boolean =>
   block.start <= mark.end && block.end >= mark.start
 
@@ -213,7 +219,7 @@ const drawMarks = (): void => {
     })
     badge.dataset.lines = key
     badge.title = marks.length === 1 ? '1 review comment' : `${marks.length} review comments`
-    block.node.prepend(badge)
+    badgeHostOf(block.node).prepend(badge)
     if (state.open === key) topOf(block.node).after(cardOf(marks))
   })
 }

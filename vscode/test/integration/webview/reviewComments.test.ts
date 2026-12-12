@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 
@@ -313,6 +314,66 @@ describe('comments in the review preview', () => {
       if (commits.length > 0)
         git('notes', '--ref', 'refs/notes/y-review/local', 'remove', '--ignore-missing', ...commits)
     }
+  })
+
+  it('keeps the shape of a table row, a list, a quote, and a task list that hold a mark', async () => {
+    const comments = (await yreview()).comments ?? assert.fail('no comments')
+    const source = readFileSync(review().fsPath, 'utf8').split(/\r?\n/)
+    const lineOf = (text: string): number => source.indexOf(text)
+    const marked = [
+      '| 3 | Beta row | Medium |',
+      '  - inner item',
+      '> quoted line',
+      '- [ ] open box',
+    ]
+    await marked.reduce<Promise<unknown>>(
+      (done, text) =>
+        done.then(() =>
+          comments.addAt(review(), { start: lineOf(text), end: lineOf(text) }, 'Shape.', false),
+        ),
+      Promise.resolve(),
+    )
+    await openReview()
+    assert.ok(
+      await untilInWebview(
+        REVIEW_PAGE,
+        `return doc.querySelectorAll('.yreview-badge').length === 4`,
+      ),
+      'no badge for each block',
+    )
+    assert.deepEqual(
+      await inWebview(
+        REVIEW_PAGE,
+        `
+        const row = doc.querySelector('tr[data-line="${lineOf('| 3 | Beta row | Medium |')}"]')
+        const text = (cell) => [...cell.childNodes].filter((node) => !node.classList?.contains('yreview-badge')).map((node) => node.textContent).join('').trim()
+        return {
+          marked: row.classList.contains('yreview-mark'),
+          tags: [...row.children].map((cell) => cell.tagName),
+          texts: [...row.cells].map(text),
+          badge: row.cells[0].querySelector(':scope > .yreview-badge')?.textContent,
+          widths: [...doc.querySelectorAll('tr')].filter((each) => each.closest('table') === row.closest('table')).map((each) => each.cells.length),
+        }`,
+      ),
+      {
+        marked: true,
+        tags: ['TD', 'TD', 'TD'],
+        texts: ['3', 'Beta row', 'Medium'],
+        badge: '1',
+        widths: [3, 3, 3],
+      },
+    )
+    assert.deepEqual(
+      await inWebview(
+        REVIEW_PAGE,
+        `return {
+          lists: [...doc.querySelectorAll('ul, ol')].flatMap((list) => [...list.children].map((child) => child.tagName)).filter((tag) => tag !== 'LI'),
+          rows: [...doc.querySelectorAll('tr, thead, tbody, table')].flatMap((part) => [...part.children].map((child) => child.tagName)).filter((tag) => !['TD', 'TH', 'TR', 'THEAD', 'TBODY'].includes(tag)),
+          hosts: [...doc.querySelectorAll('.yreview-badge')].map((badge) => badge.parentElement.tagName),
+        }`,
+      ),
+      { lists: [], rows: [], hosts: ['TD', 'LI', 'P', 'LI'] },
+    )
   })
 
   it('selects the whole heading line in the source from the preview', async () => {
