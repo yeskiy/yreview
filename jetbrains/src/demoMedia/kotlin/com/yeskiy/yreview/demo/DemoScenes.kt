@@ -42,6 +42,9 @@ import kotlin.time.Duration.Companion.seconds
 private const val ORDERS = "src/orders.ts"
 private const val RELEASE = "docs/release-process.md"
 private const val TOOL_WINDOW = "Yreview"
+
+// The driver cannot read the row renderer of the task tree. Row 0 is src/orders.ts, row 1 the reply.
+private const val FIRST_COMMENT_ROW = 2
 private const val FIRST = "An empty list gives NaN here, because the average divides by zero. Return 0 when there is no order."
 private const val REPLY = "Agreed. Also add a test for an empty list, so that this cannot come back."
 private const val PREVIEW_NOTE = "Name the owner of the load test, so that a release never waits on it."
@@ -202,7 +205,7 @@ class DemoScenes {
             ordersEditor().removeSelection()
             pause(400)
             commentIcon("cannot come back").click()
-            ui.button("Resolve").waitFound(20.seconds)
+            ui.button("Close").waitFound(20.seconds)
             pause(1500)
             Recorder.still("thread")
             pause(1000)
@@ -222,7 +225,7 @@ class DemoScenes {
             pause(800)
             taskTree().expandAll()
             pause(1000)
-            taskTree().clickRow { it.contains("empty list") }
+            taskTree().clickRow(FIRST_COMMENT_ROW)
             pause(2000)
             Recorder.still("tool-window")
         }
@@ -231,15 +234,15 @@ class DemoScenes {
     private fun Driver.sendScene() {
         Recorder.clip("send") {
             val tree = taskTree()
-            tree.clickRow { it.contains("empty list") }
+            tree.clickRow(FIRST_COMMENT_ROW)
             ui.keyboard { hotKey(KeyEvent.VK_CONTROL, KeyEvent.VK_A) }
             pause(800)
-            tree.rightClickRow { it.contains("empty list") }
+            tree.rightClickRow(FIRST_COMMENT_ROW)
             ui.popupMenu().waitFound(10.seconds)
             pause(1200)
             ui.popupMenu().selectContains("Copy Selected")
             pause(1000)
-            tree.rightClickRow { it.contains("empty list") }
+            tree.rightClickRow(FIRST_COMMENT_ROW)
             ui.popupMenu().waitFound(10.seconds)
             pause(1200)
             ui.popupMenu().selectContains("Send Selected")
