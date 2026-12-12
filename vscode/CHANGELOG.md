@@ -2,7 +2,7 @@
 
 git-cliff writes this file from the commit messages. Do not edit it by hand.
 
-## 1.2.0 - 2026-11-18
+## 1.2.1 - 2026-12-12
 
 ### Added
 
@@ -13,12 +13,15 @@ git-cliff writes this file from the commit messages. Do not edit it by hand.
 - Move child folder stores into the git notes with new identifiers
 - Scan the open files outside the workspace
 - Show open files outside the workspace in the task views
+- Declare support for the agents window
 
 ### Fixed
 
 - Name a saved local file in the no place message
 - Leave outside tasks out of a task list given to the copy
 - Keep a repository outside the workspace an outside root
+- Copy the review tasks of a file outside the workspace
+- Keep the cells of a table row that holds a comment mark
 
 ## 1.1.2 - 2026-11-17
 
