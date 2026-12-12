@@ -193,7 +193,6 @@ class DemoScenes {
 
     private fun Driver.threadScene() {
         DemoRepo.author(project, "Sam Lee", "sam.lee@example.com")
-        showFromLine(28)
         Recorder.clip("thread") {
             selectAverage()
             pause(500)
@@ -206,7 +205,9 @@ class DemoScenes {
             pause(400)
             commentIcon("cannot come back").click()
             ui.button("Close").waitFound(20.seconds)
-            pause(1500)
+            pause(800)
+            showFromLine(31)
+            pause(1000)
             Recorder.still("thread")
             pause(1000)
         }
