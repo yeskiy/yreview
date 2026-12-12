@@ -153,3 +153,45 @@ tasks.test {
     // Git reads this file as the global config, so a write outside a test repository has an author on every machine.
     environment("GIT_CONFIG_GLOBAL", layout.projectDirectory.file("src/test/git/gitconfig").asFile.absolutePath)
 }
+
+// --- Demo media ---
+
+// The demo scenes drive a real IDE in CI only. They never reach the plugin archive.
+sourceSets {
+    create("demoMedia") {
+        compileClasspath += sourceSets.main.get().output
+        runtimeClasspath += sourceSets.main.get().output
+    }
+}
+
+val demoMediaImplementation by configurations.getting
+val demoMediaRuntimeOnly by configurations.getting
+
+dependencies {
+    intellijPlatform {
+        testFramework(TestFrameworkType.Starter, configurationName = demoMediaImplementation.name)
+    }
+    demoMediaImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
+    demoMediaImplementation("org.kodein.di:kodein-di-jvm:7.20.2")
+    demoMediaImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.1")
+    demoMediaRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+configurations.named("demoMediaRuntimeClasspath") {
+    resolutionStrategy.force("org.jetbrains.kotlin:kotlin-reflect:${kotlin.coreLibrariesVersion}")
+}
+
+val recordDemo by intellijPlatformTesting.testIdeUi.registering {
+    task {
+        val demo = sourceSets.getByName("demoMedia")
+        testClassesDirs = demo.output.classesDirs
+        classpath = demo.runtimeClasspath
+        useJUnitPlatform()
+        systemProperty("ide.version", "2026.2.1")
+        systemProperty(
+            "demo.out",
+            providers.environmentVariable("DEMO_OUT").getOrElse(layout.buildDirectory.dir("demo-media").get().asFile.path),
+        )
+        systemProperty("demo.repo", layout.buildDirectory.dir("demo-repo").get().asFile.path)
+    }
+}
