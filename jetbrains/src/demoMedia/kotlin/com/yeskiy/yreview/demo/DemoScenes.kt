@@ -58,6 +58,11 @@ interface VisionSettings {
     fun setCodeVisionEnabled(enabled: Boolean)
 }
 
+@Remote("com.intellij.openapi.options.AdvancedSettings")
+interface AdvancedSettingsRef {
+    fun setBoolean(id: String, value: Boolean)
+}
+
 @Remote("com.intellij.openapi.actionSystem.AnAction")
 interface ActionRef
 
@@ -77,7 +82,7 @@ interface GroupRef {
 interface EditorRef {
     fun getScrollingModel(): ScrollRef
 
-    fun logicalLineToY(line: Int): Int
+    fun visualLineToY(line: Int): Int
 }
 
 @Remote("com.intellij.openapi.editor.ScrollingModel")
@@ -147,6 +152,7 @@ class DemoScenes {
         withContext(OnDispatcher.EDT) {
             service<HintSettings>().setEnabledGlobally(false)
             service<VisionSettings>().setCodeVisionEnabled(false)
+            utility(AdvancedSettingsRef::class).setBoolean("floating.codeToolbar.hide", true)
             // A static call answers a real reference, and only such a reference can travel as an argument.
             runCatching {
                 val actions = utility(Actions::class).getInstance()
@@ -191,6 +197,8 @@ class DemoScenes {
             type(REPLY)
             pause(600)
             ui.button("Save").click()
+            ordersEditor().removeSelection()
+            pause(400)
             commentIcon("cannot come back").click()
             ui.button("Resolve").waitFound(20.seconds)
             pause(1500)
@@ -209,7 +217,9 @@ class DemoScenes {
             ui.contentTabLabel("Current File").click()
             pause(1500)
             ui.contentTabLabel("Project").click()
-            pause(1200)
+            pause(800)
+            taskTree().expandAll()
+            pause(1000)
             taskTree().clickRow { it.contains("empty list") }
             pause(2000)
             Recorder.still("tool-window")
@@ -274,7 +284,7 @@ class DemoScenes {
     /** Scrolls the editor so that [line] is the first line, and the box under the selection stays in view. */
     private fun Driver.showFromLine(line: Int) {
         val editor = cast(ordersEditor().editor, EditorRef::class)
-        withContext(OnDispatcher.EDT) { editor.getScrollingModel().scrollVertically(editor.logicalLineToY(line - 1)) }
+        withContext(OnDispatcher.EDT) { editor.getScrollingModel().scrollVertically(editor.visualLineToY(line - 1)) }
         pause(500)
     }
 
