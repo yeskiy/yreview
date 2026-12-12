@@ -294,7 +294,7 @@ class DemoScenes {
         val editor = ordersEditor()
         val text = editor.text
         val start = text.indexOf("    average: total / orders.length,")
-        editor.click(Point(500, 20))
+        editor.setFocus()
         editor.setSelection(start + 4, text.indexOf('\n', start))
     }
 
