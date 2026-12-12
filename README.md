@@ -89,7 +89,6 @@ Extension guide: [vscode/README.md](vscode/README.md)
 | Storage | Git notes (`refs/notes/y-review/local`, `refs/notes/devtools/discuss`), `.y-review` outside git | Git notes (`refs/notes/y-review/local`, `refs/notes/devtools/discuss`), `.y-review` outside git |
 | Cross-editor notes | Shared with VS Code on the same major and minor version | Shared with IntelliJ IDEA on the same major and minor version |
 | Outdated and overlaps | Follows lines, marks outdated and removed files, amber overlap highlight | Follows lines, marks outdated and removed files, amber overlap highlight |
-| Replies | Not offered | Not offered |
 | Task views | Tool window with Project, Current File, Scope Based, Changelist tabs and preview pane | Activity bar with Project, Current File, Local Changes views, glob filter, grouping |
 | TODO items | Uses IDE TODO patterns | Scans with `git grep` and `yreview.todoPatterns` |
 | Agent terminal | Session tool window | Terminal in panel or editor |
