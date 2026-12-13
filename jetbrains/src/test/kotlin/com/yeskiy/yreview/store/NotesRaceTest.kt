@@ -1,6 +1,9 @@
 package com.yeskiy.yreview.store
 
 import com.yeskiy.yreview.TempRepo
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -41,6 +44,50 @@ class NotesRaceTest {
             book(racing).remove(listOf(gone))
 
             assertEquals(setOf(kept.id, late.id), book(repo.git).list(head).map { it.id }.toSet())
+        }
+    }
+
+    @Test
+    fun `a write that meets the ref lock of another program waits, and both writes land`() {
+        TempRepo().use { repo ->
+            val head = repo.commit("a.kt", "one")
+            val ref = "${NoteRefs.LOCAL}-locked"
+            val other = "$ref-other"
+            NotesGateway(repo.git).append(ref, head, "{\"n\":\"first\"}")
+            val loose = repo.dir.toPath().resolve(repo.git.run("rev-parse", "--git-path", ref).stdout.trim())
+            val lock = Path.of("$loose.lock")
+            check(repo.git.run("update-ref", other, ref).ok)
+            val text = Files.createTempFile("y-review-other", ".json").apply { Files.writeString(this, "{\"n\":\"other\"}") }
+            check(repo.git.run("notes", "--ref", other, "append", "-F", text.toString(), head).ok)
+            Files.delete(text)
+            val otherTip = repo.git.run("rev-parse", other).stdout.trim()
+            check(repo.git.run("update-ref", "-d", other).ok)
+            val pool = Executors.newSingleThreadExecutor()
+            val held = AtomicBoolean(false)
+            // The other program holds the lock as git does, then renames the lock file over the ref.
+            val holder = object : GitRunner {
+                override fun run(vararg args: String): GitResult {
+                    if ("update-ref" in args && ref in args && "-d" !in args && held.compareAndSet(false, true)) {
+                        Files.writeString(lock, "$otherTip\n")
+                        pool.submit {
+                            Thread.sleep(300)
+                            Files.move(lock, loose, StandardCopyOption.REPLACE_EXISTING)
+                        }
+                    }
+                    return repo.git.run(*args)
+                }
+            }
+            try {
+                NotesGateway(holder).append(ref, head, "{\"n\":\"mine\"}")
+            } finally {
+                pool.shutdown()
+                pool.awaitTermination(10, TimeUnit.SECONDS)
+            }
+
+            assertEquals(
+                setOf("{\"n\":\"first\"}", "{\"n\":\"mine\"}", "{\"n\":\"other\"}"),
+                NotesGateway(repo.git).readLines(ref, head).toSet(),
+            )
         }
     }
 

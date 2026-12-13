@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
+import { renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { promisify } from 'node:util'
 
 import { NotesGateway } from '../../../src/git/notes'
@@ -111,6 +113,37 @@ describe('notes race', function race() {
       'at least one writer must finish',
     )
     assert.deepEqual(sorted(stored), sorted(expected))
+  })
+
+  it('a write that meets the ref lock of another program waits, and both writes land', async () => {
+    const ref = `${REF}-locked`
+    const gateway = new NotesGateway(new ProcessGitRunner(repo))
+    await gateway.append(ref, head, '{"n":"first"}')
+    const loose = path.resolve(repo, git(repo, 'rev-parse', '--git-path', ref))
+    const other = `${ref}-other`
+    git(repo, 'update-ref', other, ref)
+    git(repo, 'notes', '--ref', other, 'append', '-m', '{"n":"other"}', head)
+    const otherTip = git(repo, 'rev-parse', other)
+    git(repo, 'update-ref', '-d', other)
+    // The other program holds the lock as git does, then renames the lock file over the ref.
+    const real = new ProcessGitRunner(repo)
+    const released: { done?: Promise<void> } = {}
+    const holder: GitRunner = {
+      run: async (args, signal) => {
+        if (args.includes('update-ref') && args.includes(ref) && released.done === undefined) {
+          writeFileSync(`${loose}.lock`, `${otherTip}\n`)
+          released.done = delay(300).then(() => renameSync(`${loose}.lock`, loose))
+        }
+        return real.run(args, signal)
+      },
+    }
+    await new NotesGateway(holder).append(ref, head, '{"n":"mine"}')
+    await released.done
+    assert.deepEqual(sorted(await gateway.readOrRefuse(ref, head)), [
+      '{"n":"first"}',
+      '{"n":"mine"}',
+      '{"n":"other"}',
+    ])
   })
 
   it('a write leaves no scratch ref', () => {

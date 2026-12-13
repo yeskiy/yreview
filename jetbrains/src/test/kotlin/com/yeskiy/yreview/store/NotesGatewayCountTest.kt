@@ -21,7 +21,7 @@ class NotesGatewayCountTest {
         val moves = AtomicInteger()
 
         override fun run(vararg args: String): GitResult {
-            if (args.size == 4 && args[0] == "update-ref" && args[1] == ref) {
+            if ("update-ref" in args && ref in args && "-d" !in args) {
                 moves.incrementAndGet()
                 if (done.compareAndSet(false, true)) between()
             }

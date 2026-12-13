@@ -32,6 +32,8 @@ export const MAX_TRIES = 5
 const NOTES_PREFIX = 'refs/notes/'
 const SEPARATOR = '\n\n'
 const END = '--end-of-options'
+// Git tries again for this time when another program holds the lock file of the ref.
+const REF_LOCK_WAIT = ['-c', 'core.filesRefLockTimeout=3000']
 
 // Each key holds the tail of its chain of writes. A failed write does not stop the next writer.
 const LOCKS = new Map<string, Promise<unknown>>()
@@ -202,7 +204,14 @@ export class NotesGateway implements NoteStore {
       }
       await write(scratch)
       // Git reads the scratch ref name as the new value, so no extra read of the scratch tip runs.
-      const moved = await this.git.run(['update-ref', END, ref, scratch, tip ?? ''])
+      const moved = await this.git.run([
+        ...REF_LOCK_WAIT,
+        'update-ref',
+        END,
+        ref,
+        scratch,
+        tip ?? '',
+      ])
       if (isOk(moved)) return true
       if ((await this.tip(ref)) === tip) check(moved, 'git update-ref failed')
       return false

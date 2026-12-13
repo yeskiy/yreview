@@ -116,7 +116,7 @@ class NotesGateway(
             tip?.let { check(git.run("update-ref", scratch, it), "git update-ref failed") }
             write(scratch)
             val built = tip(scratch, fromFiles = true) ?: throw NotesWriteException("git notes wrote no commit for $ref.")
-            val moved = git.run("update-ref", ref, built, tip.orEmpty())
+            val moved = git.run(*REF_LOCK_WAIT, "update-ref", ref, built, tip.orEmpty())
             if (moved.ok) return built
             if (tip(ref) == tip) check(moved, "git update-ref failed")
             return null
@@ -181,6 +181,9 @@ class NotesGateway(
         const val SCRATCH_PREFIX = "refs/notes/y-review/scratch/"
 
         const val MAX_TRIES = 5
+
+        /** Git tries again for this time when another program holds the lock file of the ref. */
+        val REF_LOCK_WAIT = arrayOf("-c", "core.filesRefLockTimeout=3000")
 
         val LOCKS = ConcurrentHashMap<String, ReentrantLock>()
     }
