@@ -2,6 +2,12 @@
 
 git-cliff writes this file from the commit messages. Do not edit it by hand.
 
+## 1.2.3 - 2026-12-13
+
+### Changed
+
+- Rewrite the extension store page
+
 ## 1.2.2 - 2026-12-12
 
 ### Changed
