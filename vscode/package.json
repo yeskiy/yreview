@@ -2,7 +2,7 @@
   "name": "yreview",
   "displayName": "Yreview",
   "description": "Save comments on lines, diffs, or Markdown previews as git notes and hand tasks to Claude Code, OpenCode, or Codex with no server or account",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "publisher": "yeskiy",
   "license": "Apache-2.0",
   "icon": "images/icon.png",
