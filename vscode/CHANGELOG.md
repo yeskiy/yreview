@@ -2,6 +2,12 @@
 
 git-cliff writes this file from the commit messages. Do not edit it by hand.
 
+## 1.2.4 - 2026-12-13
+
+### Fixed
+
+- Wait for the ref lock of another program before a note write fails
+
 ## 1.2.3 - 2026-12-13
 
 ### Changed
