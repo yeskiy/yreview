@@ -6,11 +6,15 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [1.2.4] - 2026-12-12
+## [1.2.5] - 2026-12-13
 
 ### Changed
 
 - Rewrite the plugin description
+
+### Fixed
+
+- Wait for the ref lock of another program before a note write fails
 
 ## [1.2.3] - 2026-12-12
 
@@ -266,8 +270,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Mark gradlew executable
 - Stop two tests from reading the platform they run on
 
-[Unreleased]: https://github.com/yeskiy/yreview/compare/v1.2.4...HEAD
-[1.2.4]: https://github.com/yeskiy/yreview/compare/v1.2.3...v1.2.4
+[Unreleased]: https://github.com/yeskiy/yreview/compare/v1.2.5...HEAD
+[1.2.5]: https://github.com/yeskiy/yreview/compare/v1.2.3...v1.2.5
 [1.2.3]: https://github.com/yeskiy/yreview/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/yeskiy/yreview/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/yeskiy/yreview/compare/v1.2.0...v1.2.1
