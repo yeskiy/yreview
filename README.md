@@ -35,8 +35,6 @@ Capture every review note right in the code without switching tools. Comment on 
 
 ![Select a line, press Ctrl+Shift+G, type a comment, save it, and see the gutter icon](docs/images/jetbrains/comment.gif)
 
-![The open comment write box in IntelliJ IDEA](docs/images/jetbrains/comment-box.png)
-
 Spot overlapping feedback at a glance. Text under two or more open comments turns amber with a count, or shows an outline in high contrast themes.
 
 ![A second teammate comments on the same line, and the card shows both comments with Resolve and Delete](docs/images/jetbrains/thread.gif)
